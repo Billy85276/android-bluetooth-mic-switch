@@ -1,5 +1,6 @@
 package com.btmicfix;
 
+// Modified in 藍牙麥克風切換 1.1.0 from Bluetooth Mic Router 1.0.0. See NOTICE.
 // Locally hardened replacement: public audio APIs only; nonexported worker service.
 import android.Manifest;
 import android.app.Notification;

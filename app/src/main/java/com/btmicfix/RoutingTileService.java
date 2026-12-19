@@ -1,5 +1,7 @@
 package com.btmicfix;
 
+// Modified in 藍牙麥克風切換 1.1.0 from Bluetooth Mic Router 1.0.0. See NOTICE.
+
 import android.app.PendingIntent;
 import android.content.ComponentName;
 import android.content.Context;

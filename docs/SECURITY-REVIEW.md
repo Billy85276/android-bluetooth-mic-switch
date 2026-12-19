@@ -40,7 +40,7 @@
 
 上游的 Shizuku 程式碼提供一個接受指令字串的 Binder 方法，先檢查前綴，再執行 `sh -c`。若攻擊者能送入字串，前綴檢查無法防止 shell 特殊字元注入。上游稽核沒有找到可到達的 UI 呼叫點，也沒有證實外部可取得 Binder，因此未確認存在可從外部利用的漏洞。上游的強化實作已完全移除 AIDL、Shizuku 相依套件、權限流程、provider 與 service 宣告，以及 shell 實作。
 
-上游與本機強化的歷史提交仍保留，以便追溯出處。請閱讀目前版本的程式碼，不要假設每個歷史版本都具備目前的安全特性。
+本倉庫不含上游的歷史提交。要查出處，請看 [robertojrdev/bluetooth-mic-router](https://github.com/robertojrdev/bluetooth-mic-router) 與 [Endda/BTMicFix](https://github.com/Endda/BTMicFix)。
 
 ## 相依套件、APK 內容與網址
 

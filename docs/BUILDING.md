@@ -37,4 +37,4 @@ unzip -l app/build/outputs/apk/release/app-release.apk
 
 除錯版與正式版的簽章憑證不同，自行建置的除錯版 APK 無法覆蓋更新已安裝的正式版。若要蓋過以其他應用程式 ID 安裝的舊測試版，可用 `-PlocalApplicationId=<舊的應用程式 ID>` 建置，並使用相同的除錯金鑰簽章。
 
-請對照發行版附帶的驗證報告，核對 APK 的檢查碼（checksum） 與簽章憑證。不同環境建置出的檔案可能因封裝或簽章中繼資料而有位元組差異；調查差異時，請比對 manifest、DEX 與資源。
+不同環境建置出的檔案，可能因封裝或簽章資料而有位元組差異。調查差異時，請比對 manifest、DEX 與資源。
