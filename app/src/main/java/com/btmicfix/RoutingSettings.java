@@ -35,9 +35,12 @@ final class RoutingSettings {
         else names.remove(name);
         preferences.edit().putStringSet("on_connect", names).apply();
     }
-    /** After connecting: false switches at once, true only while some app is recording. */
-    boolean standby() { return preferences.getBoolean("standby", false); }
-    void standby(boolean value) { preferences.edit().putBoolean("standby", value).apply(); }
+    /** True: the headset is a microphone only while some app records. False: the whole time. */
+    boolean smart() { return preferences.getBoolean("smart", true); }
+    void smart(boolean value) { preferences.edit().putBoolean("smart", value).apply(); }
+    /** Blue microphone at the top of the screen, on phones whose status bar can show one. */
+    boolean statusChip() { return preferences.getBoolean("status_chip", true); }
+    void statusChip(boolean value) { preferences.edit().putBoolean("status_chip", value).apply(); }
     boolean advanced() { return preferences.getBoolean("advanced", false); }
     void advanced(boolean value) { preferences.edit().putBoolean("advanced", value).apply(); }
     boolean askedNotifications() { return preferences.getBoolean("asked_notifications", false); }

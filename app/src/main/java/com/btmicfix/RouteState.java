@@ -16,6 +16,7 @@ final class RouteState {
     final List<AudioDeviceInfo> headsets = new ArrayList<>();
     final String name;
     final String problem;
+    private final boolean returnsByItself;
 
     RouteState(Context context, RoutingService service) {
         boolean permission = context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
@@ -43,6 +44,7 @@ final class RouteState {
         }
         name = selected;
         problem = service.problem();
+        returnsByItself = service.returnsByItself();
     }
 
     String title(Context context) {
@@ -61,6 +63,23 @@ final class RouteState {
         }
     }
 
+    /** One short word beside the app name. */
+    int badge() {
+        switch (phase) {
+            case PERMISSION: return R.string.badge_permission;
+            case BLUETOOTH_OFF: return R.string.badge_bluetooth_off;
+            case NO_HEADSET: return R.string.badge_no_headset;
+            case NO_CALL_MIC: return R.string.badge_no_call_mic;
+            case WAITING: return R.string.badge_waiting;
+            case STANDBY: return R.string.tile_standby;
+            case CONNECTING: return R.string.badge_connecting;
+            case ACTIVE: return R.string.in_use;
+            case LOST: return R.string.badge_lost;
+            case PAUSED: return R.string.paused;
+            default: return R.string.badge_ready;
+        }
+    }
+
     String detail(Context context) {
         // A past failure is only worth showing when nothing more basic needs fixing first.
         if (problem != null && phase.canStart() && phase != RoutePhase.LOST) return problem;
@@ -71,7 +90,8 @@ final class RouteState {
             case NO_CALL_MIC: return context.getString(R.string.detail_no_call_mic);
             case WAITING: return context.getString(R.string.detail_waiting);
             case STANDBY: return context.getString(R.string.detail_standby);
-            case CONNECTING: case ACTIVE: return device(context);
+            case CONNECTING: case ACTIVE: return !returnsByItself ? device(context)
+                    : device(context) + "\n" + context.getString(R.string.detail_returns);
             case LOST: return context.getString(R.string.detail_lost);
             case PAUSED: return context.getString(R.string.detail_paused);
             default: return context.getString(R.string.detail_ready);

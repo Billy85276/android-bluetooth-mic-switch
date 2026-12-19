@@ -14,6 +14,7 @@ public final class UpdateReceiver extends BroadcastReceiver {
     @Override public void onReceive(Context context, Intent intent) {
         if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(intent.getAction())) {
             Updates.schedule(context);
+            Shortcuts.publish(context);
             // The update ended any waiting service, so ask to open the app again.
             Updates.notify(context, context.getString(R.string.update_done, BuildConfig.VERSION_NAME),
                     context.getString(R.string.update_reopen), Updates.openApp(context));

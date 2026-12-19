@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/btmic/v2/hero.jpg" alt="Main screen and home-screen quick start panel; green means the Bluetooth headset microphone is in use" width="100%">
+  <img src="docs/images/btmic/v2/hero.jpg" alt="Main screen and notification controls; green means the Bluetooth headset microphone is in use" width="100%">
 </p>
 
 <h1 align="center">Bluetooth Mic Switch</h1>
@@ -29,11 +29,11 @@ This small app moves recording to the **Bluetooth headset microphone**. Typeless
 
 ## Features
 
-- **One tap to switch**: tap the big button. Green means it is in use.
-- **Home-screen quick start**: switch without opening the app first.
+- **Smart switching**: music keeps its normal quality. While an app records, music pauses and the headset microphone takes over; music continues when you finish.
+- **One tap, in the background**: put the icon in a Samsung edge panel, on the home screen or in Quick Settings. It never leaves the app you are using.
 - **Notification controls**: pause, resume or end without expanding the notification.
 - **Dictation page**: opens a text box so the Typeless bubble has somewhere to appear.
-- **Switch on connect**: a chosen headset switches over as soon as it connects (off by default).
+- **Switch on connect**: a chosen headset is ready as soon as it connects (off by default).
 - **Automation**: Samsung Modes and Routines and similar tools can trigger it.
 - **Update notices**: update inside the app when a new version is out.
 
@@ -50,7 +50,9 @@ You need Android 12 or later and a Bluetooth headset that supports calls.
 3. Tap the big button. Green means it has switched.
 4. Open Typeless and speak.
 
-![Home-screen panel, notification controls and dictation page](docs/images/btmic/v2/quick.jpg)
+**While listening to music**: tap the 「耳機麥克風」 (headset microphone) icon, speak, and the music returns about 4 seconds after you finish. If you say nothing, it returns after 20 seconds.
+
+![Three ways to enable, notification controls and dictation page](docs/images/btmic/v2/quick.jpg)
 
 > Screenshots come from an emulator with a virtual headset.
 
@@ -68,10 +70,11 @@ This app selects the headset with `setCommunicationDevice()` and keeps a silent 
 
 ## Limits
 
-- Music drops to call quality while the app is in use, and it uses a little more battery. It stays on until you end it.
-- The optional "only while recording" mode keeps music quality but can miss the first second.
+- A Bluetooth headset cannot play high-quality music and act as a microphone at once, so music pauses while you speak. With smart switching off, the microphone stays on and music stays at call quality.
+- If you start speaking without tapping the icon first, the first second may be missed.
+- The blue microphone in the status bar needs Android 16, or One UI 8.5 on Samsung, and is not yet confirmed on a real phone.
 - You still tap the Typeless bubble yourself.
-- An earlier version worked on a Samsung Galaxy S24+ with a helmet headset and Typeless. Version 1.3.0 has only been tested on an emulator. Other phones and headsets are untested.
+- An earlier version worked on a Samsung Galaxy S24+ with a helmet headset and Typeless. Version 1.4.0 has only been tested on an emulator. Other phones and headsets are untested.
 
 ## Build and contribute
 

@@ -2,7 +2,7 @@
 <!-- 圖示＋標題＋說明＋右側狀態；主畫面與設定頁共用 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="wrap_content"
-    android:layout_marginTop="10dp" android:background="@drawable/row"
+    android:layout_marginTop="14dp" android:background="@drawable/row"
     android:gravity="center_vertical" android:minHeight="68dp"
     android:paddingHorizontal="18dp" android:paddingVertical="12dp">
     <ImageView android:id="@+id/row_icon" android:layout_width="26dp" android:layout_height="26dp"

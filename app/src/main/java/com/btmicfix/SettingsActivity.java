@@ -1,7 +1,6 @@
 package com.btmicfix;
 
 import android.Manifest;
-import android.app.AlertDialog;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.StatusBarManager;
@@ -12,9 +11,6 @@ import android.graphics.drawable.Icon;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
-import android.text.SpannableString;
-import android.text.style.ForegroundColorSpan;
-import android.text.style.RelativeSizeSpan;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.Switch;
@@ -34,11 +30,16 @@ public final class SettingsActivity extends RouteActivity {
         row(R.id.shortcut, R.drawable.ic_shortcut, R.string.shortcut_title, view -> Shortcuts.pin(this));
         row(R.id.tile, R.drawable.ic_tile, R.string.tile_title, view -> addTile());
         row(R.id.notification, R.drawable.ic_bell, R.string.notification_title, view -> toggleNotification());
-        row(R.id.connect_mode, R.drawable.ic_headset, R.string.connect_mode_title, view -> chooseConnectMode());
-        row(R.id.app_icon, R.drawable.ic_mic, R.string.app_icon_title, view -> {
+        row(R.id.app_icon, R.drawable.ic_side, R.string.app_icon_title, view -> {
             Shortcuts.enableIcon(this, !Shortcuts.enableIconShown(this));
             update();
         });
+        row(R.id.status_chip, R.drawable.ic_mic, R.string.status_chip_title, view -> {
+            settings.statusChip(!settings.statusChip());
+            if (service != null) service.chipChanged();
+            update();
+        });
+        findViewById(R.id.status_chip).setVisibility(StatusChip.supported() ? View.VISIBLE : View.GONE);
         row(R.id.update_auto, R.drawable.ic_auto, R.string.update_auto_title, view -> {
             Updates.automatic(this, !Updates.automatic(this));
             update();
@@ -76,9 +77,10 @@ public final class SettingsActivity extends RouteActivity {
         detail(R.id.tile, getString(R.string.tile_detail));
         detail(R.id.notification, getString(R.string.notification_detail));
         toggle(R.id.notification, notificationsVisible());
-        detail(R.id.connect_mode, getString(settings.standby() ? R.string.connect_standby : R.string.connect_now));
         detail(R.id.app_icon, getString(R.string.app_icon_detail));
         toggle(R.id.app_icon, Shortcuts.enableIconShown(this));
+        detail(R.id.status_chip, getString(R.string.status_chip_detail));
+        toggle(R.id.status_chip, settings.statusChip());
         detail(R.id.update_auto, getString(R.string.update_auto_detail));
         toggle(R.id.update_auto, Updates.automatic(this));
         detail(R.id.update_check, updateDetail());
@@ -121,27 +123,6 @@ public final class SettingsActivity extends RouteActivity {
         boolean denied = grants[0] != PackageManager.PERMISSION_GRANTED;
         settings.notificationsDenied(denied);
         if (!denied && service != null) service.publish();
-    }
-
-    private CharSequence choice(int title, int detail) {
-        SpannableString text = new SpannableString("\n" + getString(title) + "\n" + getString(detail) + "\n");
-        int from = getString(title).length() + 2;
-        text.setSpan(new RelativeSizeSpan(0.4f), 0, 1, 0);
-        text.setSpan(new RelativeSizeSpan(0.82f), from, text.length(), 0);
-        text.setSpan(new ForegroundColorSpan(getColor(R.color.text_dim)), from, text.length(), 0);
-        return text;
-    }
-
-    private void chooseConnectMode() {
-        CharSequence[] labels = {choice(R.string.connect_now, R.string.connect_now_detail),
-                choice(R.string.connect_standby, R.string.connect_standby_detail)};
-        new AlertDialog.Builder(this).setTitle(R.string.connect_mode_title)
-                .setSingleChoiceItems(labels, settings.standby() ? 1 : 0, (dialog, which) -> {
-                    settings.standby(which == 1);
-                    dialog.dismiss();
-                    Toast.makeText(this, R.string.next_time, Toast.LENGTH_SHORT).show();
-                    update();
-                }).setNegativeButton(R.string.close, null).show();
     }
 
     private void addTile() {

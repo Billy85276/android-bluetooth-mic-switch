@@ -13,8 +13,8 @@
     <string name="detail_no_call_mic">到藍牙設定，把這個裝置的「通話」打開</string>
     <string name="title_ready">已連接，尚未啟用</string>
     <string name="detail_ready">點一下，改用藍牙耳機麥克風</string>
-    <string name="title_standby">待命中，錄音時才切換</string>
-    <string name="detail_standby">有 App 開始錄音時才切換\n也可以點一下立刻啟用</string>
+    <string name="title_standby">待命中，錄音時自動切換</string>
+    <string name="detail_standby">音樂維持原本音質，錄音時自動切換\n先點一下準備好，開頭就不會漏字</string>
     <string name="title_connecting">切換中…</string>
     <string name="title_active">藍牙耳機麥克風使用中</string>
     <string name="title_lost">麥克風被改回去了</string>
@@ -34,11 +34,9 @@
     <string name="fix_headset">連接藍牙耳機</string>
     <string name="dictate">開始語音輸入</string>
 
-    <string name="bluetooth">藍牙</string>
     <string name="headset">藍牙耳機</string>
     <string name="on">已開啟</string>
     <string name="off">已關閉</string>
-    <string name="off_tap">未開啟</string>
     <string name="none">無</string>
     <string name="connected">已連接</string>
     <string name="not_connected">未連接</string>
@@ -54,25 +52,22 @@
     <string name="about_text">藍牙麥克風切換 %1$s\n\n修改自 Roberto Jr Dev 的 Bluetooth Mic Router，更早的來源是 Doug Lynch（Endda）的 BTMicFix。\n\n不錄音、不收集資料，也不需要 root。只有檢查與下載更新時會連網。\n\n以下是 Apache License 2.0 授權原文，以英文版為準。\n\n%2$s</string>
 
     <string name="settings">設定</string>
-    <string name="section_quick">快速啟用</string>
-    <string name="section_routing">自動化</string>
+    <string name="section_quick">不打開 App 也能啟用</string>
     <string name="section_privacy">隱私</string>
-    <string name="shortcut_quick">快速啟用</string>
-    <string name="shortcut_title">新增桌面快速啟用圖示</string>
-    <string name="shortcut_detail">點桌面圖示就直接啟用，不用先打開 App</string>
-    <string name="shortcut_added">桌面已經有了，再按可以更新或重新加入</string>
+    <string name="shortcut_title">放在手機桌面</string>
+    <string name="shortcut_detail">在桌面放一個圖示，回到桌面點一下就啟用</string>
+    <string name="shortcut_added">桌面已經有圖示了，再按可以重新加入</string>
     <string name="shortcut_unsupported">你的手機桌面不支援。可以長按 App 圖示，再把「啟用耳機麥克風」拖到桌面。</string>
-    <string name="tile_title">加到下拉快捷按鈕</string>
-    <string name="tile_detail">從螢幕上方往下滑，就能開關</string>
+    <string name="tile_title">放在下拉的控制中心</string>
+    <string name="tile_detail">從螢幕最上方往下滑，在 Wi-Fi、藍牙那些按鈕旁邊多一個開關</string>
     <string name="tile_added">已加入，往下滑就看得到</string>
     <string name="tile_manual">也可以編輯下拉快捷面板，把「藍牙耳機麥克風」拖進去</string>
     <string name="tile_standby">待命中</string>
     <string name="tile_lost">被改掉了，點一下重新切換</string>
     <string name="notification_title">在通知欄顯示控制按鈕</string>
     <string name="notification_detail">顯示目前狀態，可直接暫停或結束。要隱藏時會帶你到系統頁面關閉</string>
-    <string name="next_time">下次啟用時生效</string>
     <string name="privacy_title">不錄音、不收集資料</string>
-    <string name="privacy_detail">只有檢查與下載更新時會連網。使用期間會播放無聲音訊，讓耳機麥克風保持連線。會多耗一點電，音樂也會變成通話音質</string>
+    <string name="privacy_detail">只有檢查與下載更新時會連網。耳機麥克風使用中會播放無聲音訊來保持連線，會多耗一點電</string>
 
     <string name="dictation_hint">點語音輸入的懸浮球，開始說話</string>
     <string name="copy">複製</string>
@@ -135,13 +130,28 @@
     <string name="on_connect">連上耳機就自動啟用</string>
     <string name="on_connect_detail">「%1$s」一連上就啟用，不用打開 App</string>
     <string name="on_connect_unknown">先連上耳機，才能打開這個功能</string>
-    <string name="connect_mode_title">連上耳機後要做什麼</string>
-    <string name="connect_now">直接啟用，一直開著</string>
-    <string name="connect_now_detail">說話不會漏字；音樂與導航會變成通話音質</string>
-    <string name="connect_standby">待命，有 App 錄音時才切換</string>
-    <string name="connect_standby_detail">平常維持原本音質；開頭約 1 秒可能漏字</string>
-    <string name="app_icon_title">多一個「啟用耳機麥克風」App 圖示</string>
-    <string name="app_icon_detail">給日常行程用：選「開啟應用程式」再選它，就會啟用</string>
+    <string name="app_icon_title">放在側邊欄</string>
+    <string name="app_icon_detail">多一個「耳機麥克風」App 圖示。在側邊欄按編輯，把它加進去。日常行程也能選它</string>
+    <string name="icon_name">耳機麥克風</string>
     <string name="action_enable">啟用耳機麥克風</string>
     <string name="action_disable">停止耳機麥克風</string>
+
+    <string name="badge_permission">需要允許</string>
+    <string name="badge_bluetooth_off">藍牙沒開</string>
+    <string name="badge_no_headset">未連線</string>
+    <string name="badge_no_call_mic">沒有麥克風</string>
+    <string name="badge_waiting">等待連線</string>
+    <string name="badge_connecting">切換中</string>
+    <string name="badge_lost">被改掉</string>
+    <string name="badge_ready">未啟用</string>
+    <string name="detail_returns">說完會自動恢復音樂</string>
+    <string name="bluetooth_on">藍牙已開啟，點一下打開藍牙設定</string>
+    <string name="bluetooth_off">藍牙沒開，點一下打開藍牙設定</string>
+    <string name="smart">智慧切換</string>
+    <string name="smart_on">錄音時才用耳機麥克風，說完自動恢復音樂</string>
+    <string name="smart_off">一直使用耳機麥克風，音樂會變成通話音質</string>
+    <string name="quick_intro">三種方法效果一樣，選順手的就好。點了會在背景啟用，不會離開你正在用的 App</string>
+    <string name="section_show">顯示</string>
+    <string name="status_chip_title">螢幕頂端顯示藍色麥克風</string>
+    <string name="status_chip_detail">使用耳機麥克風時出現，跟手機原廠的綠色麥克風分開。關掉就改回一般圖示</string>
 </resources>

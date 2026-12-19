@@ -24,6 +24,9 @@ public final class SessionPolicyTest {
         check(auto.mayStart(), "A new recording after idle should allow routing again");
         auto.clear();
         check(!auto.recording() && !auto.mayStart(), "Disabling automatic mode must clear its state");
+        auto.suppressUntilIdle();
+        auto.update(true);
+        check(auto.mayStart(), "A failed start without a recording must not block the next recording");
 
         check(phase(false, true, true, false, false, false, false) == RoutePhase.PERMISSION, "Permission comes first");
         check(phase(true, false, false, false, false, false, false) == RoutePhase.BLUETOOTH_OFF, "Bluetooth off");

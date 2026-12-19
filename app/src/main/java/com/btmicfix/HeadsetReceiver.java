@@ -34,8 +34,7 @@ public final class HeadsetReceiver extends BroadcastReceiver {
         if (name == null || !settings.onConnect(name)) return;
         try {
             context.startForegroundService(new Intent(context, RoutingService.class)
-                    .setAction(RoutingService.START_WHEN_READY).putExtra(RoutingService.DEVICE_NAME, name)
-                    .putExtra(RoutingService.STANDBY, settings.standby()));
+                    .setAction(RoutingService.START_WHEN_READY).putExtra(RoutingService.DEVICE_NAME, name));
         } catch (RuntimeException refused) {
             Log.w("BTMicFix", "Start on connect refused: " + refused.getClass().getSimpleName());
         }

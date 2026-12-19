@@ -58,8 +58,7 @@ public final class RoutingTileService extends TileService {
 
     @Override public void onStopListening() {
         listening = false;
-        pendingClick = false;
-        detach();
+        if (!pendingClick) detach(); // A tap right before the panel closed is still carried out.
         super.onStopListening();
     }
 

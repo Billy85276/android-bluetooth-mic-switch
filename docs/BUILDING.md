@@ -33,7 +33,7 @@ jadx -d /tmp/bmr-jadx app/build/outputs/apk/release/app-release.apk
 unzip -l app/build/outputs/apk/release/app-release.apk
 ```
 
-預期的權限只有 `BLUETOOTH_CONNECT`、`MODIFY_AUDIO_SETTINGS`、`FOREGROUND_SERVICE`、`FOREGROUND_SERVICE_CONNECTED_DEVICE`、`POST_NOTIFICATIONS`，以及更新用的 `INTERNET`、`ACCESS_NETWORK_STATE`、`REQUEST_INSTALL_PACKAGES`、`RECEIVE_BOOT_COMPLETED`，不應出現 `RECORD_AUDIO`。`QuickStartActivity`、`DictationActivity`、`SettingsActivity` 與 `RoutingService` 都應為不對外開放。請用上述 `apkanalyzer` 指令核對。
+預期的權限只有 `BLUETOOTH_CONNECT`、`MODIFY_AUDIO_SETTINGS`、`FOREGROUND_SERVICE`、`FOREGROUND_SERVICE_CONNECTED_DEVICE`、`POST_NOTIFICATIONS`、`POST_PROMOTED_NOTIFICATIONS`，以及更新用的 `INTERNET`、`ACCESS_NETWORK_STATE`、`REQUEST_INSTALL_PACKAGES`、`RECEIVE_BOOT_COMPLETED`，不應出現 `RECORD_AUDIO`。`DictationActivity`、`SettingsActivity` 與 `RoutingService` 都應為不對外開放。請用上述 `apkanalyzer` 指令核對。
 
 除錯版與正式版的簽章憑證不同，自行建置的除錯版 APK 無法覆蓋更新已安裝的正式版。若要蓋過以其他應用程式 ID 安裝的舊測試版，可用 `-PlocalApplicationId=<舊的應用程式 ID>` 建置，並使用相同的除錯金鑰簽章。
 

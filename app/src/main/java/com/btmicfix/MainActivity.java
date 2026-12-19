@@ -52,6 +52,12 @@ public final class MainActivity extends RouteActivity {
             settings.onConnect(state.name, !settings.onConnect(state.name));
             update();
         });
+        findViewById(R.id.smart).setOnClickListener(view -> {
+            settings.smart(!settings.smart());
+            if (service != null) service.modeChanged();
+            update();
+        });
+        findViewById(R.id.bluetooth).setOnClickListener(view -> open(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)));
         findViewById(R.id.source).setOnClickListener(view ->
                 open(new Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.source_url)))));
         findViewById(R.id.license).setOnClickListener(view -> showLicense());
@@ -93,17 +99,17 @@ public final class MainActivity extends RouteActivity {
         hero.setBackgroundTintList(tint(current.color()));
         hero.setImageResource(current.icon());
         hero.setContentDescription(getString(current.actionLabel()));
-        setText(findViewById(R.id.hero_title), current.title(this));
+        TextView badge = findViewById(R.id.badge);
+        setText(badge, getString(current.badge()));
+        badge.setBackgroundTintList(tint(current.color()));
         setText(findViewById(R.id.hero_detail), current.detail(this));
         findViewById(R.id.end).setVisibility(service.enabled() || service.paused() ? View.VISIBLE : View.INVISIBLE);
 
-        View bluetooth = findViewById(R.id.bluetooth);
-        fill(bluetooth, R.drawable.ic_bluetooth, getString(R.string.bluetooth), null,
-                getString(current.bluetoothOn ? R.string.on : R.string.off_tap),
-                current.bluetoothOn ? R.color.card_high : R.color.state_warn);
-        bluetooth.setOnClickListener(view -> open(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)));
+        ImageButton bluetooth = findViewById(R.id.bluetooth);
+        bluetooth.setImageTintList(tint(current.bluetoothOn ? R.color.bluetooth_on : R.color.state_warn));
+        bluetooth.setContentDescription(getString(current.bluetoothOn ? R.string.bluetooth_on : R.string.bluetooth_off));
         drawDevices(current);
-        drawOnConnect(current);
+        drawSwitches(current);
         drawUpdate();
 
         boolean advanced = settings.advanced();
@@ -115,19 +121,25 @@ public final class MainActivity extends RouteActivity {
         }
     }
 
-    private void drawOnConnect(RouteState current) {
-        View row = findViewById(R.id.on_connect);
+    private void drawSwitches(RouteState current) {
         boolean known = !current.name.isEmpty();
-        boolean on = settings.onConnect(current.name);
+        drawSwitch(R.id.smart, R.drawable.ic_music, R.string.smart,
+                getString(settings.smart() ? R.string.smart_on : R.string.smart_off), settings.smart(), true);
+        drawSwitch(R.id.on_connect, R.drawable.ic_auto, R.string.on_connect, known
+                ? getString(R.string.on_connect_detail, current.name) : getString(R.string.on_connect_unknown),
+                settings.onConnect(current.name), known);
+    }
+
+    private void drawSwitch(int id, int icon, int title, String detail, boolean on, boolean available) {
+        View row = findViewById(id);
         ImageView image = row.findViewById(R.id.row_icon);
-        image.setImageResource(R.drawable.ic_auto);
+        image.setImageResource(icon);
         image.setImageTintList(tint(R.color.text));
-        setText(row.findViewById(R.id.row_title), getString(R.string.on_connect));
-        setText(row.findViewById(R.id.row_detail), known
-                ? getString(R.string.on_connect_detail, current.name) : getString(R.string.on_connect_unknown));
+        setText(row.findViewById(R.id.row_title), getString(title));
+        setText(row.findViewById(R.id.row_detail), detail);
         Switch toggle = row.findViewById(R.id.row_switch);
         toggle.setVisibility(View.VISIBLE);
-        toggle.setEnabled(known);
+        toggle.setEnabled(available);
         toggle.setChecked(on);
         row.setStateDescription(getString(on ? R.string.on : R.string.off));
     }
@@ -207,10 +219,10 @@ public final class MainActivity extends RouteActivity {
         TextView text = row.findViewById(R.id.row_detail);
         text.setVisibility(detail == null ? View.GONE : View.VISIBLE);
         if (detail != null) setText(text, detail);
-        TextView badge = row.findViewById(R.id.row_pill);
-        badge.setVisibility(View.VISIBLE);
-        setText(badge, pill);
-        badge.setBackgroundTintList(tint(color));
+        TextView label = row.findViewById(R.id.row_pill);
+        label.setVisibility(View.VISIBLE);
+        setText(label, pill);
+        label.setBackgroundTintList(tint(color));
     }
 
     private void showLicense() {

@@ -10,6 +10,7 @@ final class AutomaticPolicy {
     }
     boolean recording() { return active; }
     boolean mayStart() { return active && !blocked; }
-    void suppressUntilIdle() { blocked = true; }
+    /** Only a recording that is running now is blocked; the next one may start normally. */
+    void suppressUntilIdle() { blocked = active; }
     void clear() { active = false; blocked = false; }
 }

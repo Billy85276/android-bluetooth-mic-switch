@@ -7,7 +7,7 @@
 另外有兩項設計約束，修改前請先確認：
 
 - 本應用不呼叫 `setMode(MODE_IN_COMMUNICATION)`，只使用 `setCommunicationDevice` 搭配靜音的語音播放來維持路由。原因是 Typeless 等語音輸入應用在通話模式下會拒絕錄音。請勿重新引入通話模式。
-- `QuickStartActivity`（桌面捷徑）、`DictationActivity`（文字輸入頁）與 `SettingsActivity` 目前都是不對外開放的元件。若要改為對外開放，請先說明理由並更新安全審查文件。
+- `DictationActivity`（文字輸入頁）與 `SettingsActivity` 目前都是不對外開放的元件。若要改為對外開放，請先說明理由並更新安全審查文件。
 
 送出變更前，請執行 lint、組出 APK，並執行 `tests/SessionPolicyTest.java`（類別名稱 `SessionPolicyTest`）。變更相依套件或元件時，請檢查最終合併後的 manifest 與 APK 內的 manifest。變更等待或重新啟動行為時，請補上有意義的政策測試。私人簽章金鑰、SDK 路徑、已建置的 APK 與裝置記錄檔不得提交到 Git。
 
