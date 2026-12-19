@@ -1,0 +1,49 @@
+# Built / generated
+.gradle/
+.kotlin/
+build/
+app/build/
+build_tmp/
+app/build_tmp/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Local configuration (contains user-specific paths)
+local.properties
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Keystore (never commit signing keys)
+*.jks
+*.keystore
+release.properties
+
+# Logs
+*.log
+
+# Private signing material and machine-specific verification output
+*.pem
+*.p12
+*.pfx
+signing-password
+verification-output/
+
+# Environment files, backups and private material
+.env
+.env.*
+*.bak
+*.old
+*.tmp
+*.zip
+*.7z
+_private/

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#123B44</color>
+    <color name="shortcut_background">#1E9E5A</color>
+    <color name="background">#0D1720</color>
+    <color name="card">#192B36</color>
+    <color name="card_high">#274150</color>
+    <color name="text">#F1F6F8</color>
+    <color name="text_dim">#A9BCC6</color>
+    <color name="accent">#65E0C7</color>
+    <color name="on_accent">#06251F</color>
+    <!-- 綠：使用中、橘：暫停或需要處理、藍：自動待命、灰：未啟用 -->
+    <color name="state_active">#2EB872</color>
+    <color name="state_warn">#E8912D</color>
+    <color name="state_standby">#3F86C6</color>
+    <color name="state_idle">#546A77</color>
+</resources>

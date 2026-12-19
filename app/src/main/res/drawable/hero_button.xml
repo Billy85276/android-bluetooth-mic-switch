@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tinted as a whole: the translucent ring keeps its alpha. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><shape android:shape="oval"><solid android:color="#26FFFFFF"/></shape></item>
+    <item android:top="14dp" android:bottom="14dp" android:left="14dp" android:right="14dp">
+        <shape android:shape="oval"><solid android:color="#40FFFFFF"/></shape>
+    </item>
+    <item android:top="28dp" android:bottom="28dp" android:left="28dp" android:right="28dp">
+        <shape android:shape="oval"><solid android:color="#FFFFFFFF"/></shape>
+    </item>
+</layer-list>

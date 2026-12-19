@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:paddingHorizontal="20dp" android:paddingVertical="12dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center_vertical">
+            <ImageButton android:id="@+id/back" style="@style/IconButton" android:layout_width="50dp"
+                android:layout_height="50dp" android:src="@drawable/ic_back"
+                android:contentDescription="@string/back" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginStart="8dp" android:text="@string/settings"
+                android:textColor="@color/text" android:textSize="22sp" android:textStyle="bold" />
+        </LinearLayout>
+        <TextView style="@style/Section" android:text="@string/section_quick" />
+        <include android:id="@+id/shortcut" layout="@layout/row" />
+        <include android:id="@+id/tile" layout="@layout/row" />
+        <include android:id="@+id/notification" layout="@layout/row" />
+        <TextView style="@style/Section" android:text="@string/section_routing" />
+        <include android:id="@+id/automatic" layout="@layout/row" />
+        <include android:id="@+id/duration" layout="@layout/row" />
+        <include android:id="@+id/preferred" layout="@layout/row" />
+        <TextView style="@style/Section" android:text="@string/section_privacy" />
+        <include android:id="@+id/privacy" layout="@layout/row" />
+    </LinearLayout>
+</ScrollView>

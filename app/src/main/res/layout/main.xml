@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:gravity="center_horizontal"
+        android:paddingHorizontal="20dp" android:paddingVertical="12dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center_vertical">
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:text="@string/app_name" android:textSize="22sp"
+                android:textStyle="bold" android:textColor="@color/text" />
+            <ImageButton android:id="@+id/advanced" style="@style/IconButton"
+                android:layout_width="50dp" android:layout_height="50dp"
+                android:src="@drawable/ic_advanced" android:contentDescription="@string/advanced" />
+            <ImageButton android:id="@+id/settings" style="@style/IconButton"
+                android:layout_width="50dp" android:layout_height="50dp"
+                android:src="@drawable/ic_settings" android:contentDescription="@string/settings" />
+        </LinearLayout>
+        <ImageButton android:id="@+id/hero" android:layout_width="228dp" android:layout_height="228dp"
+            android:layout_marginTop="20dp" android:background="@drawable/hero_button"
+            android:foreground="?android:attr/selectableItemBackgroundBorderless"
+            android:padding="74dp" android:scaleType="fitCenter" android:src="@drawable/ic_mic"
+            android:contentDescription="@string/enable" />
+        <TextView android:id="@+id/hero_title" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="14dp" android:gravity="center"
+            android:accessibilityLiveRegion="polite"
+            android:textColor="@color/text" android:textSize="24sp" android:textStyle="bold" />
+        <TextView android:id="@+id/hero_detail" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="6dp" android:gravity="center"
+            android:minLines="2" android:textColor="@color/text_dim" android:textSize="16sp" />
+        <Button android:id="@+id/end" style="@style/Action" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:layout_marginTop="14dp"
+            android:drawableStart="@drawable/ic_close" android:text="@string/end" />
+        <Button android:id="@+id/dictate" style="@style/Action.Primary"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="18dp" android:gravity="center_vertical"
+            android:drawableStart="@drawable/ic_compose" android:text="@string/dictate" />
+        <include android:id="@+id/bluetooth" layout="@layout/row" />
+        <LinearLayout android:id="@+id/devices" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:orientation="vertical" />
+        <LinearLayout android:id="@+id/advanced_panel" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="10dp"
+            android:background="@drawable/card" android:orientation="vertical" android:padding="18dp"
+            android:visibility="gone">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/advanced" android:textColor="@color/accent" android:textSize="16sp" />
+            <TextView android:id="@+id/diagnostics" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                android:lineSpacingMultiplier="1.25" android:textColor="@color/text_dim"
+                android:textIsSelectable="true" android:textSize="14sp" />
+            <Button android:id="@+id/reapply" style="@style/Action" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginTop="12dp"
+                android:drawableStart="@drawable/ic_refresh" android:gravity="center_vertical"
+                android:text="@string/reapply" />
+            <Button android:id="@+id/extend" style="@style/Action" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginTop="10dp"
+                android:drawableStart="@drawable/ic_timer" android:gravity="center_vertical"
+                android:text="@string/extend" />
+        </LinearLayout>
+        <Space android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="22dp" android:baselineAligned="false">
+            <Button android:id="@+id/source" style="@style/Action" android:layout_width="0dp"
+                android:layout_height="wrap_content" android:layout_weight="1" android:textSize="15sp"
+                android:paddingStart="12dp" android:paddingEnd="12dp" android:drawablePadding="6dp" android:maxLines="1"
+                android:drawableStart="@drawable/ic_github" android:drawableEnd="@drawable/ic_external"
+                android:text="@string/source" />
+            <Button android:id="@+id/license" style="@style/Action" android:layout_width="0dp"
+                android:layout_height="wrap_content" android:layout_weight="1" android:textSize="15sp"
+                android:layout_marginStart="10dp" android:paddingStart="14dp" android:paddingEnd="14dp"
+                android:drawableStart="@drawable/ic_license" android:text="@string/license" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

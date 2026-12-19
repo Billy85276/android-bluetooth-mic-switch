@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Locally hardened: manual and recording-state routing; no Shizuku/CDM/boot receivers. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-feature android:name="android.hardware.bluetooth" android:required="true" />
+    <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:usesCleartextTraffic="false"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.BTMicFix">
+        <activity android:name="com.btmicfix.MainActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <activity android:name="com.btmicfix.SettingsActivity" android:exported="false"
+            android:label="@string/settings" />
+        <activity android:name="com.btmicfix.DictationActivity" android:exported="false"
+            android:label="@string/dictate" android:launchMode="singleTop"
+            android:windowSoftInputMode="stateAlwaysVisible|adjustResize" />
+        <!-- Home-screen shortcut target. Not exported: only this app's own shortcut can open it. -->
+        <activity android:name="com.btmicfix.QuickStartActivity" android:exported="false"
+            android:label="@string/shortcut_quick" android:launchMode="singleInstance"
+            android:excludeFromRecents="true" android:taskAffinity=""
+            android:theme="@style/Theme.BTMicFix.Panel" />
+        <service android:name="com.btmicfix.RoutingService"
+            android:exported="false" android:foregroundServiceType="connectedDevice" />
+        <service android:name="com.btmicfix.RoutingTileService"
+            android:exported="true"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:label="@string/tile_name" android:icon="@drawable/ic_headset_tile">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data android:name="android.service.quicksettings.ACTIVE_TILE" android:value="true" />
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
+        </service>
+    </application>
+</manifest>
