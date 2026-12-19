@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>藍牙麥克風切換｜讓 Typeless 用藍牙耳機收音</title>
+<meta name="description" content="免費的 Android 小工具，讓 Typeless 語音輸入改用藍牙耳機或安全帽耳機的麥克風。">
+<meta name="theme-color" content="#0d1720">
+<meta property="og:title" content="藍牙麥克風切換">
+<meta property="og:description" content="讓 Typeless 語音輸入改用藍牙耳機的麥克風。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://bt-mic-switch.vercel.app/">
+<meta property="og:image" content="https://bt-mic-switch.vercel.app/img/share.png">
+<link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+  <section class="hero">
+    <div>
+      <p class="name"><img src="/img/icon.svg" alt="" width="36" height="36">藍牙麥克風切換</p>
+      <h1>戴著藍牙耳機，<br>語音輸入就該用<br>耳機的麥克風。</h1>
+      <p class="lead">免費的 Android 小工具。騎車戴安全帽耳機，也能用 Typeless 說話打字。</p>
+      <a class="download" href="/download/latest.apk">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/></svg>
+        <span>下載最新版<small id="version">Android 12 以上</small></span>
+      </a>
+      <p class="note">不用登入、不用 root。安裝後有新版會在 App 裡通知你。</p>
+    </div>
+    <img class="phone" src="/img/active.webp" width="609" height="1320" alt="App 主畫面，綠色大按鈕代表藍牙耳機麥克風使用中">
+  </section>
+
+  <section>
+    <h2>它在解決什麼</h2>
+    <p>藍牙耳機連上了，也聽得到聲音，Typeless 卻常常還是用<strong>手機內建麥克風</strong>收音。手機放在口袋裡，就聽不清楚你說什麼。</p>
+    <div class="compare">
+      <div class="before">
+        <h3>原本</h3>
+        <p>你說話 → 口袋裡的手機收音 → 聽不清楚</p>
+      </div>
+      <div class="after">
+        <h3>切換後</h3>
+        <p>你說話 → <strong>藍牙耳機麥克風</strong>收音 → 轉成文字</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>怎麼解決</h2>
+    <p>App 請 Android 把收音改到藍牙耳機，同時<strong>不進入通話模式</strong>。一般切換工具會進入通話模式，Typeless 看到就拒絕錄音。Typeless 本身不用做任何修改。</p>
+    <figure>
+      <img src="/img/quick.jpg" width="2000" height="1270" loading="lazy" alt="桌面快速啟用面板、通知欄控制按鈕、語音輸入頁">
+      <figcaption>點桌面圖示就能啟用，通知欄可以暫停或結束，也能直接開始語音輸入。畫面取自模擬器。</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>安裝</h2>
+    <ol class="steps">
+      <li>用手機按上面的「下載最新版」。</li>
+      <li>打開下載的檔案。手機若擋下安裝，照提示允許這個來源。</li>
+      <li>連上藍牙耳機，打開 App，允許「附近的裝置」。</li>
+      <li>點大按鈕，變成綠色就切換好了。再打開 Typeless 說話。</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>技術細節</h2>
+    <details>
+      <summary>原本的開源專案是什麼，缺了什麼</summary>
+      <p>底座是 Roberto Jr Dev 的 <a href="https://github.com/robertojrdev/bluetooth-mic-router">Bluetooth Mic Router</a>，更早的來源是 Doug Lynch（Endda）的 <a href="https://github.com/Endda/BTMicFix">BTMicFix</a>。</p>
+      <p>它原本主打 ChatGPT 語音這類像通話的功能，做法是先把手機切到通話模式，再指定藍牙耳機。</p>
+      <p>搭配 Typeless 就不行了。Typeless 開始錄音時如果發現手機在通話模式，會顯示「麥克風正在使用中 (-30002)」，不錄音。</p>
+    </details>
+    <details>
+      <summary>我們怎麼做到</summary>
+      <p>關鍵是把「通話模式」和「通話裝置」拆開：</p>
+      <ul>
+        <li>用 <code>setCommunicationDevice()</code> 指定藍牙耳機。</li>
+        <li>循環播放無聲的語音通話音訊，讓耳機麥克風保持連線。</li>
+        <li>完全不呼叫 <code>setMode()</code>，音訊模式一直是 <code>MODE_NORMAL</code>。</li>
+      </ul>
+      <p>這樣一般錄音會走藍牙耳機麥克風，Typeless 也不會拒絕。</p>
+    </details>
+    <details>
+      <summary>實驗結果</summary>
+      <p><strong>實機成功：</strong>Samsung Galaxy S24+ 搭配安全帽藍牙耳機，原版 Typeless 可以用耳機的麥克風說話打字。測的是較早的版本，切換核心相同。</p>
+      <p>目前的版本在模擬器搭配虛擬藍牙耳機測試，依據是系統紀錄的實際收音裝置：</p>
+      <div class="scroll"><table>
+        <tr><th>測試</th><th>結果</th></tr>
+        <tr><td>不開 App（對照）</td><td>手機內建麥克風</td></tr>
+        <tr><td>先切換，再錄音</td><td>3 次都是藍牙耳機麥克風</td></tr>
+        <tr><td>先錄音，再自動切換</td><td>3 次都成功</td></tr>
+        <tr><td>連續使用 3 分鐘</td><td>沒有跳回手機麥克風</td></tr>
+      </table></div>
+      <p>其他手機、耳機和語音輸入 App 還沒有測過。</p>
+    </details>
+    <details>
+      <summary>使用限制</summary>
+      <ul>
+        <li>使用期間音樂會變成通話音質，也會多耗一點電。預設 5 分鐘後自動停止，可以改。</li>
+        <li>自動切換約需 1 秒，開頭可能漏字。先按啟用再說話就不會。</li>
+        <li>仍要自己點 Typeless 的懸浮球，App 不能代按。</li>
+      </ul>
+    </details>
+    <details>
+      <summary>隱私與自動更新</summary>
+      <p>App 沒有麥克風權限，不錄音，也不收集資料。只有檢查與下載更新時，才會連到這個網站。</p>
+      <p>打開 App 時會檢查更新，背景也會每天檢查一次，可以在設定關閉。按「立即更新」後，App 會下載並核對檔案，再由 Android 請你確認安裝。</p>
+      <p class="hash">目前版本的 SHA-256：<code id="hash">載入中</code></p>
+    </details>
+  </section>
+</main>
+<footer>
+  <p>以 <a href="/LICENSE.txt">Apache License 2.0</a> 授權，<a href="/NOTICE.txt">出處與修改聲明</a>。與 Typeless、三星及原作者沒有合作或隸屬關係。</p>
+</footer>
+<script src="/version.js"></script>
+</body>
+</html>

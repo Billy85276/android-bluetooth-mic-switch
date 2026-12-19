@@ -20,6 +20,10 @@
         <include android:id="@+id/automatic" layout="@layout/row" />
         <include android:id="@+id/duration" layout="@layout/row" />
         <include android:id="@+id/preferred" layout="@layout/row" />
+        <TextView style="@style/Section" android:text="@string/section_update" />
+        <include android:id="@+id/update_auto" layout="@layout/row" />
+        <include android:id="@+id/update_check" layout="@layout/row" />
+        <include android:id="@+id/update_browser" layout="@layout/row" />
         <TextView style="@style/Section" android:text="@string/section_privacy" />
         <include android:id="@+id/privacy" layout="@layout/row" />
     </LinearLayout>

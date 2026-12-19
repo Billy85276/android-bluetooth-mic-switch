@@ -2,6 +2,7 @@ package com.btmicfix;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.bluetooth.BluetoothAdapter;
 import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
@@ -66,9 +67,47 @@ abstract class RouteActivity extends Activity {
         bound = bindService(new Intent(this, RoutingService.class), connection, BIND_AUTO_CREATE);
         audio.registerAudioDeviceCallback(deviceListener, handler);
         handler.post(tick);
+        Updates.visibleScreens++;
+        Updates.checkIfDue(this);
     }
 
+    @Override protected void onResume() {
+        super.onResume();
+        if (!Updates.waitingForPermission) return;
+        // Back from the system page: continue the update without another tap.
+        Updates.waitingForPermission = false;
+        if (Updates.mayInstall(this)) Updates.install(this);
+    }
+
+    /** One tap: ask Android's one-time permission if needed, then download and hand over to the installer. */
+    final void startUpdate() {
+        if (Updates.mayInstall(this)) {
+            Updates.install(this);
+            update();
+            return;
+        }
+        new AlertDialog.Builder(this).setTitle(R.string.update_allow_title).setMessage(R.string.update_allow_detail)
+                .setPositiveButton(R.string.update_allow_go, (dialog, which) -> {
+                    Updates.waitingForPermission = true;
+                    open(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                            Uri.fromParts("package", getPackageName(), null)));
+                }).setNegativeButton(R.string.close, null).show();
+    }
+
+    final void checkForUpdate() {
+        Toast.makeText(this, R.string.update_checking, Toast.LENGTH_SHORT).show();
+        Updates.check(this, message -> {
+            if (isDestroyed()) return;
+            Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+            update();
+        });
+    }
+
+    /** Does not use the updater, so it still works if the updater itself is ever broken. */
+    final void openDownload() { open(new Intent(Intent.ACTION_VIEW, Uri.parse(Updates.DOWNLOAD_URL))); }
+
     @Override protected void onStop() {
+        Updates.visibleScreens--;
         handler.removeCallbacks(tick);
         audio.unregisterAudioDeviceCallback(deviceListener);
         if (service != null) service.removeListener(serviceListener);

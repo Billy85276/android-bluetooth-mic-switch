@@ -16,6 +16,24 @@
                 android:layout_width="50dp" android:layout_height="50dp"
                 android:src="@drawable/ic_settings" android:contentDescription="@string/settings" />
         </LinearLayout>
+        <LinearLayout android:id="@+id/update" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="10dp"
+            android:background="@drawable/card" android:gravity="center_vertical"
+            android:paddingStart="18dp" android:paddingEnd="12dp" android:paddingVertical="12dp"
+            android:visibility="gone">
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:layout_marginEnd="12dp" android:orientation="vertical">
+                <TextView android:id="@+id/update_title" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:textColor="@color/text"
+                    android:textSize="17sp" android:textStyle="bold" />
+                <TextView android:id="@+id/update_detail" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:layout_marginTop="2dp"
+                    android:textColor="@color/text_dim" android:textSize="14sp" />
+            </LinearLayout>
+            <Button android:id="@+id/update_button" style="@style/Action.Primary"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/update_now" android:textSize="16sp" />
+        </LinearLayout>
         <ImageButton android:id="@+id/hero" android:layout_width="228dp" android:layout_height="228dp"
             android:layout_marginTop="20dp" android:background="@drawable/hero_button"
             android:foreground="?android:attr/selectableItemBackgroundBorderless"
@@ -70,5 +88,8 @@
                 android:layout_marginStart="10dp" android:paddingStart="14dp" android:paddingEnd="14dp"
                 android:drawableStart="@drawable/ic_license" android:text="@string/license" />
         </LinearLayout>
+        <TextView android:id="@+id/version" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:minHeight="48dp" android:gravity="center"
+            android:paddingHorizontal="16dp" android:textColor="@color/text_dim" android:textSize="14sp" />
     </LinearLayout>
 </ScrollView>

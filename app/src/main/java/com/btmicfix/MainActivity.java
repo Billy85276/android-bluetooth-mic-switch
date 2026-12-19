@@ -19,6 +19,7 @@ import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -50,6 +51,19 @@ public final class MainActivity extends RouteActivity {
         findViewById(R.id.source).setOnClickListener(view ->
                 open(new Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.source_url)))));
         findViewById(R.id.license).setOnClickListener(view -> showLicense());
+        findViewById(R.id.update_button).setOnClickListener(view -> startUpdate());
+        TextView version = findViewById(R.id.version);
+        version.setText(getString(R.string.version, BuildConfig.VERSION_NAME));
+        version.setOnClickListener(view -> checkForUpdate());
+        version.setOnLongClickListener(view -> {
+            openDownload();
+            return true;
+        });
+        Updates.schedule(this);
+        Updates.clearNotice(this);
+        if (Updates.justUpdated(this)) {
+            Toast.makeText(this, getString(R.string.update_done, BuildConfig.VERSION_NAME), Toast.LENGTH_LONG).show();
+        }
         Shortcuts.publish(this);
         // Only the system's fixed tile-preferences action opens settings; no routing input is accepted.
         if (savedInstanceState == null && TileService.ACTION_QS_TILE_PREFERENCES.equals(getIntent().getAction())) {
@@ -95,6 +109,7 @@ public final class MainActivity extends RouteActivity {
                 current.bluetoothOn ? R.color.card_high : R.color.state_warn);
         bluetooth.setOnClickListener(view -> open(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)));
         drawDevices(current);
+        drawUpdate();
 
         boolean advanced = settings.advanced();
         ((ImageButton) findViewById(R.id.advanced)).setImageTintList(tint(advanced ? R.color.accent : R.color.text));
@@ -104,6 +119,21 @@ public final class MainActivity extends RouteActivity {
             findViewById(R.id.reapply).setVisibility(service.hasRequest() ? View.VISIBLE : View.GONE);
             findViewById(R.id.extend).setVisibility(service.timed() ? View.VISIBLE : View.GONE);
         }
+    }
+
+    private void drawUpdate() {
+        Updates.Offer offer = Updates.available(this);
+        findViewById(R.id.update).setVisibility(offer == null ? View.GONE : View.VISIBLE);
+        if (offer == null) return;
+        Updates.Phase phase = Updates.phase();
+        setText(findViewById(R.id.update_title), getString(R.string.update_found, offer.name));
+        setText(findViewById(R.id.update_detail), phase == Updates.Phase.FAILED ? Updates.problem()
+                : phase == Updates.Phase.INSTALLING ? getString(R.string.update_confirm) : offer.notes);
+        TextView button = findViewById(R.id.update_button);
+        button.setEnabled(phase != Updates.Phase.DOWNLOADING);
+        setText(button, phase == Updates.Phase.DOWNLOADING
+                ? getString(R.string.update_progress, Updates.percent())
+                : getString(phase == Updates.Phase.FAILED ? R.string.update_retry : R.string.update_now));
     }
 
     private void drawDevices(RouteState current) {
@@ -158,14 +188,6 @@ public final class MainActivity extends RouteActivity {
         badge.setBackgroundTintList(tint(color));
     }
 
-    private String version() {
-        try {
-            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-        } catch (PackageManager.NameNotFoundException impossible) {
-            return "";
-        }
-    }
-
     private void showLicense() {
         String license;
         try (java.io.InputStream file = getAssets().open("LICENSE")) {
@@ -178,7 +200,7 @@ public final class MainActivity extends RouteActivity {
             license = "Apache License 2.0";
         }
         TextView text = new TextView(this);
-        text.setText(getString(R.string.about_text, version(), license));
+        text.setText(getString(R.string.about_text, BuildConfig.VERSION_NAME, license));
         text.setTextIsSelectable(true);
         int padding = (int) (20 * getResources().getDisplayMetrics().density);
         text.setPadding(padding, padding, padding, padding);

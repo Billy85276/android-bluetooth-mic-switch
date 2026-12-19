@@ -58,7 +58,7 @@
     <string name="source">原作者倉庫</string>
     <string name="source_url" translatable="false">https://github.com/robertojrdev/bluetooth-mic-router</string>
     <string name="license">開源與授權</string>
-    <string name="about_text">藍牙麥克風切換 %1$s\n\n修改自 Roberto Jr Dev 的 Bluetooth Mic Router，更早的來源是 Doug Lynch（Endda）的 BTMicFix。\n\n不連網、不錄音、不收集資料，也不需要 root。\n\n以下是 Apache License 2.0 授權原文，以英文版為準。\n\n%2$s</string>
+    <string name="about_text">藍牙麥克風切換 %1$s\n\n修改自 Roberto Jr Dev 的 Bluetooth Mic Router，更早的來源是 Doug Lynch（Endda）的 BTMicFix。\n\n不錄音、不收集資料，也不需要 root。只有檢查與下載更新時會連網。\n\n以下是 Apache License 2.0 授權原文，以英文版為準。\n\n%2$s</string>
 
     <string name="settings">設定</string>
     <string name="section_quick">快速啟用</string>
@@ -83,8 +83,8 @@
     <string name="next_time">下次啟用時生效</string>
     <string name="preferred_title">固定使用的耳機</string>
     <string name="preferred_any">不固定，用上次那一個</string>
-    <string name="privacy_title">不錄音、不連網、不收集資料</string>
-    <string name="privacy_detail">使用期間會播放無聲音訊，讓耳機麥克風保持連線。會多耗一點電，音樂也會變成通話音質</string>
+    <string name="privacy_title">不錄音、不收集資料</string>
+    <string name="privacy_detail">只有檢查與下載更新時會連網。使用期間會播放無聲音訊，讓耳機麥克風保持連線。會多耗一點電，音樂也會變成通話音質</string>
 
     <string name="dictation_hint">點語音輸入的懸浮球，開始說話</string>
     <string name="copy">複製</string>
@@ -106,4 +106,35 @@
     <string name="problem_open">手機上沒有可以開啟的程式</string>
     <string name="problem_automatic">無法啟用自動切換，請改用手動</string>
     <string name="problem_timeout">時間到，已自動停止</string>
+
+    <string name="version">版本 %1$s，點一下檢查更新</string>
+    <string name="section_update">更新</string>
+    <string name="update_auto_title">自動檢查更新</string>
+    <string name="update_auto_detail">打開 App 時檢查，背景也會每天檢查一次，有新版就通知你</string>
+    <string name="update_check_title">檢查更新</string>
+    <string name="update_current">目前是 %1$s，點一下檢查</string>
+    <string name="update_tap">有新版本 %1$s，點一下更新</string>
+    <string name="update_browser_title">用瀏覽器下載最新版</string>
+    <string name="update_browser_detail">App 內更新失敗時，改用這個</string>
+    <string name="update_found">有新版本 %1$s</string>
+    <string name="update_latest">已經是最新版 %1$s</string>
+    <string name="update_checking">正在檢查更新…</string>
+    <string name="update_check_failed">檢查更新失敗，請確認網路後再試</string>
+    <string name="update_now">立即更新</string>
+    <string name="update_retry">重試</string>
+    <string name="update_progress">下載中 %1$d%%</string>
+    <string name="update_confirm">請在系統畫面按「更新」</string>
+    <string name="update_allow_title">先允許安裝更新</string>
+    <string name="update_allow_detail">下一個畫面請允許這個 App 安裝應用程式，再按返回，就會自動繼續更新。只要設定一次。</string>
+    <string name="update_allow_go">前往設定</string>
+    <string name="update_bad_file">檔案驗證失敗，沒有安裝。請稍後再試</string>
+    <string name="update_download_failed">下載失敗，請確認網路後再試</string>
+    <string name="update_cancelled">你取消了這次更新</string>
+    <string name="update_no_space">手機空間不足，沒有安裝</string>
+    <string name="update_rejected">系統沒有接受這個更新。可以到設定改用瀏覽器下載</string>
+    <string name="update_channel">更新通知</string>
+    <string name="update_notice">點一下打開 App，再按「立即更新」</string>
+    <string name="update_last_step">更新只差最後一步</string>
+    <string name="update_done">已更新到 %1$s</string>
+    <string name="update_reopen">點一下打開，自動切換才會繼續待命</string>
 </resources>

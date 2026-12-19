@@ -6,11 +6,19 @@
 
 <p align="center">
   讓 Android 語音輸入改用藍牙耳機的麥克風。<br>
-  支援 Typeless・不連網、不錄音・不用 root
+  支援 Typeless・不錄音、不收集資料・不用 root
 </p>
 
 <p align="center">
-  <b><a href="#快速開始">快速開始</a></b>
+  <b>繁體中文</b>｜<a href="README.en.md">English</a>
+</p>
+
+<p align="center">
+  <b><a href="https://bt-mic-switch.vercel.app/download/latest.apk">下載最新版 APK</a></b>
+  ・
+  <a href="https://bt-mic-switch.vercel.app/">介紹網頁</a>
+  ・
+  <a href="#快速開始">快速開始</a>
   ・
   <a href="docs/技術方案.md">為什麼做得到</a>
   ・
@@ -30,6 +38,7 @@
 - **通知欄控制**：暫停、繼續、結束，都不用跳回 App。
 - **直接輸入**：一鍵打開輸入框，Typeless 懸浮球跟著出現。
 - **自動切換**：有 App 開始錄音就切過去，約需 1 秒。
+- **自動通知更新**：有新版會通知你，在 App 裡按一下就能更新。
 - **缺什麼說什麼**：藍牙沒開、耳機沒連，都有按鈕帶你處理。
 
 **四種顏色，一眼看懂**
@@ -41,7 +50,7 @@
 
 需要 Android 12 以上，以及能講電話的藍牙耳機。
 
-1. 安裝 APK。目前還沒有公開下載檔，要先[自己建置](docs/BUILDING.md)。
+1. 用手機[下載 APK](https://bt-mic-switch.vercel.app/download/latest.apk)，打開檔案安裝。
 2. 連上藍牙耳機，打開 App，允許「附近的裝置」。
 3. 點中間的大按鈕，變成綠色就是切換好了。
 4. 打開 Typeless 說話，或按「開始語音輸入」直接輸入。
@@ -57,9 +66,11 @@
 
 ## 資料去哪裡？
 
-- **不連網**：App 沒有網路權限。
+- **只為了更新才連網**
+  - 只會向下載網站讀取版本資訊與安裝檔，不送出個人資料。
+  - 可以在設定關閉自動檢查。
 - **不錄音**：App 沒有麥克風權限，只知道「有 App 在錄音」，聽不到內容。
-- **只存在手機裡**：設定與輸入頁的草稿都留在本機，不會備份到雲端。
+- **留在手機裡**：設定與輸入頁的草稿都存在本機，不會備份到雲端。
 
 ## 限制（請先看）
 
@@ -69,8 +80,8 @@
 - **自動切換可能漏掉開頭**
   - 切換約需 1 秒。先按啟用再說話，就不會漏。
 - **不是每支手機、每個 App 都測過**
-  - 切換方式已在三星手機、安全帽藍牙耳機與 Typeless 上使用成功。
-  - 1.1.0 的新介面目前只在模擬器測過。
+  - 已在 Samsung Galaxy S24+、安全帽藍牙耳機與 Typeless 上使用成功，測的是較早的版本。
+  - 1.2.0 的新介面與更新功能，目前只在模擬器測過。
 - **不能替你按錄音**
   - 仍要自己點 Typeless 的懸浮球。
 
@@ -90,7 +101,7 @@
 ## 來源與致謝
 
 - **底座**：Roberto Jr Dev 的 [Bluetooth Mic Router](https://github.com/robertojrdev/bluetooth-mic-router)（Apache 2.0），更早的來源是 Doug Lynch（Endda）的 [BTMicFix](https://github.com/Endda/BTMicFix)。
-- **這個版本新增的**：不進入通話模式、全新繁體中文介面、桌面快速啟用、通知欄暫停與繼續、語音輸入頁。
+- **這個版本新增的**：不進入通話模式、全新繁體中文介面、桌面快速啟用、通知欄暫停與繼續、語音輸入頁、App 內更新。
 - GitHub 圖示來自 [Octicons](https://github.com/primer/octicons)（MIT）。
 
 本專案與 Typeless、三星及原作者沒有合作或隸屬關係。

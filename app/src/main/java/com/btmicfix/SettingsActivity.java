@@ -39,6 +39,15 @@ public final class SettingsActivity extends RouteActivity {
         row(R.id.automatic, R.drawable.ic_auto, R.string.automatic_title, view -> toggleAutomatic());
         row(R.id.duration, R.drawable.ic_timer, R.string.duration_title, view -> chooseDuration());
         row(R.id.preferred, R.drawable.ic_headset, R.string.preferred_title, view -> chooseHeadset());
+        row(R.id.update_auto, R.drawable.ic_auto, R.string.update_auto_title, view -> {
+            Updates.automatic(this, !Updates.automatic(this));
+            update();
+        });
+        row(R.id.update_check, R.drawable.ic_refresh, R.string.update_check_title, view -> {
+            if (Updates.available(this) == null) checkForUpdate();
+            else startUpdate();
+        });
+        row(R.id.update_browser, R.drawable.ic_download, R.string.update_browser_title, view -> openDownload());
         row(R.id.privacy, R.drawable.ic_shield, R.string.privacy_title, null);
     }
 
@@ -73,7 +82,22 @@ public final class SettingsActivity extends RouteActivity {
         detail(R.id.duration, RoutingSettings.durationLabel(this, settings.minutes()));
         detail(R.id.preferred, settings.headsetKey().isEmpty()
                 ? getString(R.string.preferred_any) : settings.headsetName());
+        detail(R.id.update_auto, getString(R.string.update_auto_detail));
+        toggle(R.id.update_auto, Updates.automatic(this));
+        detail(R.id.update_check, updateDetail());
+        detail(R.id.update_browser, getString(R.string.update_browser_detail));
         detail(R.id.privacy, getString(R.string.privacy_detail));
+    }
+
+    private String updateDetail() {
+        Updates.Offer offer = Updates.available(this);
+        if (offer == null) return getString(R.string.update_current, BuildConfig.VERSION_NAME);
+        switch (Updates.phase()) {
+            case DOWNLOADING: return getString(R.string.update_progress, Updates.percent());
+            case INSTALLING: return getString(R.string.update_confirm);
+            case FAILED: return Updates.problem();
+            default: return getString(R.string.update_tap, offer.name);
+        }
     }
 
     private boolean notificationsVisible() {

@@ -1,4 +1,4 @@
-藍牙麥克風切換 (Bluetooth Mic Switch) 1.1.0
+藍牙麥克風切換 (Bluetooth Mic Switch) 1.2.0
 Copyright 2026 android-bluetooth-mic-switch contributors
 
 This application is a modified version of Bluetooth Mic Router 1.0.0.
@@ -6,7 +6,8 @@ Upstream: https://github.com/robertojrdev/bluetooth-mic-router
 
 Modifications in this version: routing no longer enters MODE_IN_COMMUNICATION,
 a new Traditional Chinese interface, a home-screen quick start shortcut,
-pause/resume notification controls, and a text page for dictation apps.
+pause/resume notification controls, a text page for dictation apps, and
+in-app updates from https://bt-mic-switch.vercel.app.
 The GitHub mark icon is from Octicons (MIT License), used only to link to GitHub.
 
 --- Upstream notice ---

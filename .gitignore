@@ -47,3 +47,6 @@ verification-output/
 *.zip
 *.7z
 _private/
+
+# Local Vercel link
+.vercel/

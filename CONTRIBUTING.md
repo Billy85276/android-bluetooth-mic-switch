@@ -2,7 +2,7 @@
 
 請先閱讀[建置與驗證](docs/BUILDING.md)、[運作原理](docs/HOW-IT-WORKS.md)與[安全與隱私審查](docs/SECURITY-REVIEW.md)。
 
-本專案是 robertojrdev/bluetooth-mic-router 1.0.0（Apache 2.0）的繁體中文分支，上游再往前追溯為 Endda/BTMicFix。請保持應用程式精簡、權限最小化。新增任何相依套件、權限、對外開放（exported）的元件、錄音資料用途或背景行為時，都必須說明並接受審查。請勿為了解決音訊路由問題而加入分析工具、網路存取、提權執行 shell、root、Shizuku 或音訊擷取。
+本專案是 robertojrdev/bluetooth-mic-router 1.0.0（Apache 2.0）的繁體中文分支，上游再往前追溯為 Endda/BTMicFix。請保持應用程式精簡、權限最小化。新增任何相依套件、權限、對外開放（exported）的元件、錄音資料用途或背景行為時，都必須說明並接受審查。請勿為了解決音訊路由問題而加入分析工具、更新以外的網路存取、提權執行 shell、root、Shizuku 或音訊擷取。
 
 另外有兩項設計約束，修改前請先確認：
 
