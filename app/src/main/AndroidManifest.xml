@@ -27,6 +27,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -44,6 +45,31 @@
             android:theme="@style/Theme.BTMicFix.Panel" />
         <service android:name="com.btmicfix.RoutingService"
             android:exported="false" android:foregroundServiceType="connectedDevice" />
+        <!-- Automation entry: switch on or off only, no extras. See AutomationActivity. -->
+        <activity android:name="com.btmicfix.AutomationActivity" android:exported="true"
+            android:label="@string/action_enable" android:excludeFromRecents="true"
+            android:noHistory="true" android:taskAffinity="" android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="com.btmicfix.action.ENABLE" />
+                <action android:name="com.btmicfix.action.DISABLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <!-- Optional second icon, off by default, for automation apps that can only "open an app". -->
+        <activity-alias android:name="com.btmicfix.EnableIcon" android:enabled="false" android:exported="true"
+            android:icon="@mipmap/ic_shortcut_quick" android:label="@string/action_enable"
+            android:targetActivity="com.btmicfix.AutomationActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <receiver android:name="com.btmicfix.HeadsetReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.bluetooth.headset.profile.action.CONNECTION_STATE_CHANGED" />
+                <action android:name="android.bluetooth.action.LE_AUDIO_CONNECTION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
         <service android:name="com.btmicfix.UpdateJob" android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
         <receiver android:name="com.btmicfix.UpdateReceiver" android:exported="false">

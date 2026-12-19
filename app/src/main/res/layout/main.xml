@@ -56,6 +56,7 @@
         <include android:id="@+id/bluetooth" layout="@layout/row" />
         <LinearLayout android:id="@+id/devices" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:orientation="vertical" />
+        <include android:id="@+id/on_connect" layout="@layout/row" />
         <LinearLayout android:id="@+id/advanced_panel" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:layout_marginTop="10dp"
             android:background="@drawable/card" android:orientation="vertical" android:padding="18dp"
@@ -70,10 +71,6 @@
                 android:layout_height="wrap_content" android:layout_marginTop="12dp"
                 android:drawableStart="@drawable/ic_refresh" android:gravity="center_vertical"
                 android:text="@string/reapply" />
-            <Button android:id="@+id/extend" style="@style/Action" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:layout_marginTop="10dp"
-                android:drawableStart="@drawable/ic_timer" android:gravity="center_vertical"
-                android:text="@string/extend" />
         </LinearLayout>
         <Space android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"

@@ -16,7 +16,6 @@ final class RouteState {
     final List<AudioDeviceInfo> headsets = new ArrayList<>();
     final String name;
     final String problem;
-    final String remaining;
 
     RouteState(Context context, RoutingService service) {
         boolean permission = context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
@@ -35,15 +34,15 @@ final class RouteState {
         }
         phase = RoutePhase.of(permission, bluetoothOn, !headsets.isEmpty(), mediaOnly,
                 service.hasRequest(), service.routeMatches(), service.settling(),
-                service.paused(), service.automatic());
+                service.paused(), service.automatic(), service.waiting());
         String selected = service.headsetName();
         if (selected == null) {
             AudioDeviceInfo picked = new RoutingSettings(context).pick(headsets);
-            selected = picked != null ? RoutingService.name(picked) : "";
+            selected = picked != null ? RoutingService.name(picked)
+                    : headsets.isEmpty() ? new RoutingSettings(context).lastUsedName() : "";
         }
         name = selected;
         problem = service.problem();
-        remaining = service.timeStatus();
     }
 
     String title(Context context) {
@@ -52,6 +51,7 @@ final class RouteState {
             case BLUETOOTH_OFF: return context.getString(R.string.title_bluetooth_off);
             case NO_HEADSET: return context.getString(R.string.title_no_headset);
             case NO_CALL_MIC: return context.getString(R.string.title_no_call_mic);
+            case WAITING: return context.getString(R.string.title_waiting);
             case STANDBY: return context.getString(R.string.title_standby);
             case CONNECTING: return context.getString(R.string.title_connecting);
             case ACTIVE: return context.getString(R.string.title_active);
@@ -69,19 +69,24 @@ final class RouteState {
             case BLUETOOTH_OFF: return context.getString(R.string.detail_bluetooth_off);
             case NO_HEADSET: return context.getString(R.string.detail_no_headset);
             case NO_CALL_MIC: return context.getString(R.string.detail_no_call_mic);
+            case WAITING: return context.getString(R.string.detail_waiting);
             case STANDBY: return context.getString(R.string.detail_standby);
-            case CONNECTING: return name;
-            case ACTIVE: return context.getString(R.string.detail_active, name, remaining);
+            case CONNECTING: case ACTIVE: return device(context);
             case LOST: return context.getString(R.string.detail_lost);
             case PAUSED: return context.getString(R.string.detail_paused);
             default: return context.getString(R.string.detail_ready);
         }
     }
 
+    /** Second line everywhere: which Bluetooth device this is about. */
+    String device(Context context) {
+        return context.getString(R.string.device, name.isEmpty() ? context.getString(R.string.none) : name);
+    }
+
     int color() {
         switch (phase) {
             case ACTIVE: return R.color.state_active;
-            case STANDBY: case CONNECTING: return R.color.state_standby;
+            case STANDBY: case CONNECTING: case WAITING: return R.color.state_standby;
             case READY: case NO_HEADSET: return R.color.state_idle;
             default: return R.color.state_warn;
         }
@@ -91,7 +96,7 @@ final class RouteState {
         switch (phase) {
             case PERMISSION: return R.drawable.ic_shield;
             case BLUETOOTH_OFF: return R.drawable.ic_bluetooth;
-            case NO_HEADSET: case NO_CALL_MIC: return R.drawable.ic_headset;
+            case NO_HEADSET: case NO_CALL_MIC: case WAITING: return R.drawable.ic_headset;
             case LOST: return R.drawable.ic_alert;
             case PAUSED: return R.drawable.ic_play;
             default: return R.drawable.ic_mic;
@@ -103,7 +108,7 @@ final class RouteState {
         switch (phase) {
             case PERMISSION: return R.string.fix_permission;
             case BLUETOOTH_OFF: return R.string.fix_bluetooth;
-            case NO_HEADSET: case NO_CALL_MIC: return R.string.fix_headset;
+            case NO_HEADSET: case NO_CALL_MIC: case WAITING: return R.string.fix_headset;
             case ACTIVE: case CONNECTING: return R.string.pause;
             case LOST: return R.string.reapply;
             case PAUSED: return R.string.resume;

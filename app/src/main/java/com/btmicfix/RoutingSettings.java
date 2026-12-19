@@ -6,9 +6,11 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.media.AudioDeviceInfo;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
-/** Only display choices, duration and headset identity are saved, privately in this app. */
+/** Only display choices and headset identity are saved, privately in this app. */
 final class RoutingSettings {
     private final SharedPreferences preferences;
 
@@ -16,21 +18,26 @@ final class RoutingSettings {
         preferences = context.getSharedPreferences("routing_settings", Context.MODE_PRIVATE);
     }
 
-    int minutes() { return SessionDeadline.validMinutes(preferences.getInt("minutes", 5)); }
-    boolean automatic() { return preferences.getBoolean("automatic", true); }
-    void automatic(boolean value) { preferences.edit().putBoolean("automatic", value).apply(); }
-    void minutes(int value) {
-        preferences.edit().putInt("minutes", SessionDeadline.validMinutes(value)).apply();
-    }
-    String headsetKey() { return preferences.getString("headset_key", ""); }
-    String headsetName() { return preferences.getString("headset_name", ""); }
-    void headset(AudioDeviceInfo device) {
-        preferences.edit().putString("headset_key", device == null ? "" : key(device))
-                .putString("headset_name", device == null ? "" : device.getProductName().toString()).apply();
+    String lastUsedKey() { return preferences.getString("last_used_key", ""); }
+    String lastUsedName() { return preferences.getString("last_used_name", ""); }
+    void lastUsed(AudioDeviceInfo device) {
+        preferences.edit().putString("last_used_key", key(device))
+                .putString("last_used_name", RoutingService.name(device)).apply();
     }
 
-    String lastUsedKey() { return preferences.getString("last_used_key", ""); }
-    void lastUsed(AudioDeviceInfo device) { preferences.edit().putString("last_used_key", key(device)).apply(); }
+    /** Headsets, by name, that switch over on their own when they connect. Off until the user asks for it. */
+    boolean onConnect(String name) {
+        return !name.isEmpty() && preferences.getStringSet("on_connect", Set.of()).contains(name);
+    }
+    void onConnect(String name, boolean on) {
+        Set<String> names = new HashSet<>(preferences.getStringSet("on_connect", Set.of()));
+        if (on) names.add(name);
+        else names.remove(name);
+        preferences.edit().putStringSet("on_connect", names).apply();
+    }
+    /** After connecting: false switches at once, true only while some app is recording. */
+    boolean standby() { return preferences.getBoolean("standby", false); }
+    void standby(boolean value) { preferences.edit().putBoolean("standby", value).apply(); }
     boolean advanced() { return preferences.getBoolean("advanced", false); }
     void advanced(boolean value) { preferences.edit().putBoolean("advanced", value).apply(); }
     boolean askedNotifications() { return preferences.getBoolean("asked_notifications", false); }
@@ -45,11 +52,7 @@ final class RoutingSettings {
 
     List<AudioDeviceInfo> candidates(List<AudioDeviceInfo> available) {
         List<AudioDeviceInfo> matches = new ArrayList<>();
-        String preferred = headsetKey();
-        for (AudioDeviceInfo device : available) {
-            if (RoutingService.isHeadset(device)
-                    && (preferred.isEmpty() || preferred.equals(key(device)))) matches.add(device);
-        }
+        for (AudioDeviceInfo device : available) if (RoutingService.isHeadset(device)) matches.add(device);
         return matches;
     }
 
@@ -64,10 +67,5 @@ final class RoutingSettings {
             if (!first.equals(RoutingService.name(device))) same = false;
         }
         return same ? matches.get(0) : null; // Two profiles of one headset are not ambiguous.
-    }
-
-    static String durationLabel(Context context, int minutes) {
-        return minutes == 0 ? context.getString(R.string.until_stopped)
-                : context.getString(R.string.minutes, minutes);
     }
 }

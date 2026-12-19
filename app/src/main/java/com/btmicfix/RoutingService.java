@@ -4,11 +4,14 @@ package com.btmicfix;
 // Locally hardened replacement: public audio APIs only; nonexported worker service.
 import android.Manifest;
 import android.app.Notification;
-import android.app.AlarmManager;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.bluetooth.BluetoothDevice;
+import android.bluetooth.BluetoothHeadset;
+import android.bluetooth.BluetoothManager;
+import android.bluetooth.BluetoothProfile;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
@@ -27,6 +30,8 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
+import android.view.View;
+import android.widget.RemoteViews;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Set;
@@ -36,11 +41,13 @@ public final class RoutingService extends Service {
     static final String START = "com.btmicfix.local.START";
     static final String STOP = "com.btmicfix.local.STOP";
     static final String REAPPLY = "com.btmicfix.local.REAPPLY";
-    static final String EXTEND = "com.btmicfix.local.EXTEND";
-    static final String ARM = "com.btmicfix.local.ARM";
+    /** From the headset-connected receiver or an automation app: may wait briefly for the headset. */
+    static final String START_WHEN_READY = "com.btmicfix.local.START_WHEN_READY";
     static final String PAUSE = "com.btmicfix.local.PAUSE";
     static final String REFRESH = "com.btmicfix.local.REFRESH";
     static final String DEVICE_ID = "device_id";
+    static final String DEVICE_NAME = "device_name";
+    static final String STANDBY = "standby";
     static final String CHANNEL = "manual_routing";
     private static final int NOTIFICATION = 1;
     private static final long SETTLE_MS = 4_000;
@@ -55,13 +62,23 @@ public final class RoutingService extends Service {
     private boolean paused;
     private long routedAt;
     private String problem;
-    private final Runnable settleCallback = this::publish;
+    private final Runnable settleCallback = () -> {
+        scheduleRecovery();
+        publish();
+    };
     private final Set<Runnable> listeners = new HashSet<>();
     private final Handler timerHandler = new Handler(Looper.getMainLooper());
-    private final SessionDeadline session = new SessionDeadline();
-    private AlarmManager alarms;
-    private final AlarmManager.OnAlarmListener timeoutAlarm = this::checkTimeout;
-    private final Runnable timeoutCallback = this::checkTimeout;
+    private static final long WAIT_MS = 60_000;
+    private static final long RECOVER_MS = 1_500;
+    private static final int MAX_RECOVERIES = 3;
+    private boolean waiting;
+    private String waitingFor;      // null: any headset
+    private boolean waitingArms;    // true: go to standby once connected, instead of switching at once
+    private int recoveries;
+    private final Runnable waitOver = () -> {
+        if (waiting) stopRouting(getString(R.string.problem_wait));
+    };
+    private final Runnable recover = this::recoverRoute;
     private boolean automaticArmed;
     private boolean automaticSession;
     private final AutomaticPolicy automaticPolicy = new AutomaticPolicy();
@@ -85,24 +102,42 @@ public final class RoutingService extends Service {
     }
 
     private final AudioManager.OnCommunicationDeviceChangedListener routeListener =
-            device -> publish();
+            device -> {
+                scheduleRecovery();
+                publish();
+            };
     private final AudioManager.OnModeChangedListener modeListener = mode -> {
         if (automaticSession && (mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_RINGTONE)) {
             finishSession(getString(R.string.problem_call), true);
-        } else publish();
+        } else {
+            scheduleRecovery(); // For example when a phone call has just ended.
+            publish();
+        }
     };
     private final AudioDeviceCallback deviceListener = new AudioDeviceCallback() {
         @Override public void onAudioDevicesRemoved(AudioDeviceInfo[] removed) {
+            if (automaticArmed && new RouteState(RoutingService.this, RoutingService.this).headsets.isEmpty()) {
+                // Standby belongs to a connected headset: end it unless the headset returns soon.
+                releaseRoute();
+                waitForHeadset(new RoutingSettings(RoutingService.this).lastUsedName(), true);
+                return;
+            }
             if (requestedId == null) return;
             for (AudioDeviceInfo device : removed) {
                 if (device.getId() == requestedId) {
-                    finishSession(getString(R.string.problem_disconnected), false);
+                    // Keep the user's choice through a short dropout, then give up.
+                    String name = requestedName;
+                    boolean standby = automaticArmed;
+                    releaseRoute();
+                    if (standby) publish();
+                    else waitForHeadset(name, false);
                     return;
                 }
             }
             publish();
         }
         @Override public void onAudioDevicesAdded(AudioDeviceInfo[] added) {
+            if (waiting) tryWaitingHeadset();
             if (automaticArmed) readRecordingState();
             publish();
         }
@@ -111,13 +146,40 @@ public final class RoutingService extends Service {
     @Override public void onCreate() {
         super.onCreate();
         audio = getSystemService(AudioManager.class);
-        alarms = getSystemService(AlarmManager.class);
         notifications = getSystemService(NotificationManager.class);
         NotificationChannel channel = new NotificationChannel(
                 CHANNEL, getString(R.string.channel_name), NotificationManager.IMPORTANCE_LOW);
         channel.setDescription(getString(R.string.channel_detail));
         channel.setShowBadge(false);
         notifications.createNotificationChannel(channel);
+        openHeadsetProfile();
+    }
+
+    private BluetoothHeadset profile;
+    private void openHeadsetProfile() {
+        BluetoothManager manager = getSystemService(BluetoothManager.class);
+        if (profile != null || manager == null || manager.getAdapter() == null) return;
+        manager.getAdapter().getProfileProxy(this, new BluetoothProfile.ServiceListener() {
+            @Override public void onServiceConnected(int id, BluetoothProfile proxy) {
+                profile = (BluetoothHeadset) proxy;
+                publish();
+            }
+            @Override public void onServiceDisconnected(int id) { profile = null; }
+        }, BluetoothProfile.HEADSET);
+    }
+
+    /** Android offers one classic headset microphone at a time; these are connected but not the offered one. */
+    List<String> otherHeadsets(List<AudioDeviceInfo> offered) {
+        List<String> names = new ArrayList<>();
+        if (profile == null || checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
+                != PackageManager.PERMISSION_GRANTED) return names;
+        Set<String> known = new HashSet<>();
+        for (AudioDeviceInfo device : offered) known.add(name(device));
+        for (BluetoothDevice device : profile.getConnectedDevices()) {
+            String name = device.getName();
+            if (name != null && known.add(name)) names.add(name);
+        }
+        return names;
     }
 
     @Override public IBinder onBind(Intent intent) { return binder; }
@@ -128,9 +190,9 @@ public final class RoutingService extends Service {
     void addListener(Runnable listener) { listeners.add(listener); }
     void removeListener(Runnable listener) { listeners.remove(listener); }
     boolean hasRequest() { return requestedId != null; }
-    boolean enabled() { return automaticArmed || hasRequest(); }
+    boolean enabled() { return automaticArmed || waiting || hasRequest(); }
+    boolean waiting() { return waiting; }
     boolean automatic() { return automaticArmed; }
-    boolean timed() { return hasRequest() && session.timed(); }
     boolean routeMatches() {
         AudioDeviceInfo selected = audio.getCommunicationDevice();
         return hasRequest() && selected != null && selected.getId() == requestedId;
@@ -138,16 +200,10 @@ public final class RoutingService extends Service {
 
     boolean paused() { return paused; }
     boolean settling() { return hasRequest() && SystemClock.elapsedRealtime() - routedAt < SETTLE_MS; }
-    String headsetName() { return requestedName; }
+    String headsetName() { return waiting ? waitingFor : requestedName; }
     int requestedId() { return requestedId == null ? -1 : requestedId; }
     /** Why the last request failed or ended, in the user's words. Null when nothing went wrong. */
     String problem() { return problem; }
-
-    String timeStatus() {
-        if (!hasRequest() || !session.timed()) return getString(R.string.until_stopped);
-        long seconds = (session.remaining(SystemClock.elapsedRealtime()) + 999) / 1000;
-        return getString(R.string.auto_stop_in, seconds / 60, seconds % 60);
-    }
 
     /** Technical values for advanced mode only. */
     String diagnostics() {
@@ -157,7 +213,6 @@ public final class RoutingService extends Service {
                 selected == null ? getString(R.string.none) : name(selected) + " (" + profile(selected) + ")",
                 audio.getMode(),
                 getString(playing ? R.string.on : R.string.off),
-                hasRequest() ? timeStatus() : RoutingSettings.durationLabel(this, new RoutingSettings(this).minutes()),
                 getString(automaticArmed ? R.string.on : R.string.off));
     }
 
@@ -191,27 +246,18 @@ public final class RoutingService extends Service {
             else if (!enabled() && !paused) stopSelf();
             return START_NOT_STICKY;
         }
-        if (ARM.equals(intent.getAction())) {
-            armAutomatic();
-            return START_NOT_STICKY;
-        }
-        if (EXTEND.equals(intent.getAction())) {
-            if (hasRequest() && session.expired(SystemClock.elapsedRealtime())) checkTimeout();
-            else if (hasRequest() && session.extend(SystemClock.elapsedRealtime())) {
-                scheduleTimeout();
-                publish();
-            }
-            if (!enabled() && !paused) stopSelf();
+        if (START_WHEN_READY.equals(intent.getAction())) {
+            if (checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+                stopRouting(getString(R.string.detail_permission));
+            } else if (hasRequest()) {
+                prepareForeground(); // Already on: answer startForegroundService and change nothing.
+            } else waitForHeadset(intent.getStringExtra(DEVICE_NAME), intent.getBooleanExtra(STANDBY, false));
             return START_NOT_STICKY;
         }
         boolean reapply = REAPPLY.equals(intent.getAction());
         if (!START.equals(intent.getAction()) && !reapply) {
             if (!enabled() && !paused) stopSelf();
             return START_NOT_STICKY;
-        }
-        if (hasRequest() && session.expired(SystemClock.elapsedRealtime())) {
-            checkTimeout();
-            if (reapply) return START_NOT_STICKY;
         }
         if (reapply && !hasRequest()) {
             if (!enabled() && !paused) stopSelf();
@@ -236,14 +282,12 @@ public final class RoutingService extends Service {
                 boolean connected = false;
                 for (AudioDeviceInfo other : available) connected |= isHeadset(other);
                 finishSession(getString(!connected ? R.string.problem_no_headset
-                        : settings.headsetKey().isEmpty() ? R.string.problem_choose
-                        : R.string.problem_preferred_missing), false);
+                        : R.string.problem_choose), false);
                 return START_NOT_STICKY;
             }
             id = device.getId();
         }
-        // Once the user starts routing, keep automatic mode ready for after this session ends.
-        if (route(id, reapply && automaticSession) && settings.automatic() && !automaticArmed) armAutomatic();
+        route(id, reapply && automaticSession);
         return START_NOT_STICKY;
     }
 
@@ -260,7 +304,6 @@ public final class RoutingService extends Service {
     }
 
     private boolean route(int id, boolean automaticRequest) {
-        boolean newSession = !hasRequest();
         AudioDeviceInfo target = null;
         for (AudioDeviceInfo device : audio.getAvailableCommunicationDevices()) {
             if (device.getId() == id && isHeadset(device)) { target = device; break; }
@@ -293,14 +336,11 @@ public final class RoutingService extends Service {
             requestedId = target.getId();
             requestedName = name(target);
             paused = false;
+            stopWaiting();
             problem = null;
             routedAt = SystemClock.elapsedRealtime();
             new RoutingSettings(this).lastUsed(target);
             automaticSession = automaticRequest;
-            if (newSession) {
-                session.start(SystemClock.elapsedRealtime(), new RoutingSettings(this).minutes());
-                scheduleTimeout();
-            }
             monitorDevices();
             // Log numeric device identity/profile only; no MAC address or device name.
             Log.i("BTMicFix", "Route accepted: id=" + id + " type=" + target.getType());
@@ -322,6 +362,53 @@ public final class RoutingService extends Service {
         audio.addOnCommunicationDeviceChangedListener(getMainExecutor(), routeListener);
         audio.addOnModeChangedListener(getMainExecutor(), modeListener);
         monitoring = true;
+    }
+
+    /** Uses a matching headset now, or waits up to a minute for it. Never waits without the notification. */
+    private void waitForHeadset(String name, boolean standby) {
+        if (!prepareForeground()) return;
+        clearAutomatic();
+        paused = false;
+        problem = null;
+        waiting = true;
+        waitingFor = name;
+        waitingArms = standby;
+        monitorDevices();
+        timerHandler.removeCallbacks(waitOver);
+        timerHandler.postDelayed(waitOver, WAIT_MS);
+        tryWaitingHeadset();
+        publish();
+    }
+
+    private void tryWaitingHeadset() {
+        List<AudioDeviceInfo> matches = new ArrayList<>();
+        for (AudioDeviceInfo device : audio.getAvailableCommunicationDevices()) {
+            if (waitingFor == null || waitingFor.equals(name(device))) matches.add(device);
+        }
+        AudioDeviceInfo device = new RoutingSettings(this).pick(matches);
+        if (device == null) return;
+        boolean standby = waitingArms;
+        stopWaiting();
+        if (standby) armAutomatic();
+        else route(device.getId(), false);
+    }
+
+    private void stopWaiting() {
+        waiting = false;
+        waitingFor = null;
+        timerHandler.removeCallbacks(waitOver);
+    }
+
+    /** Enabled stays enabled: put the route back after a call or another app changed it, a few times at most. */
+    private void scheduleRecovery() {
+        timerHandler.removeCallbacks(recover);
+        if (hasRequest() && !automaticSession && !routeMatches()) timerHandler.postDelayed(recover, RECOVER_MS);
+    }
+
+    private void recoverRoute() {
+        if (!hasRequest() || routeMatches() || audio.getMode() != AudioManager.MODE_NORMAL) return;
+        if (SystemClock.elapsedRealtime() - routedAt > WAIT_MS) recoveries = 0;
+        if (recoveries++ < MAX_RECOVERIES) route(requestedId, false);
     }
 
     private void armAutomatic() {
@@ -369,22 +456,6 @@ public final class RoutingService extends Service {
         if (device != null) route(device.getId(), true);
     }
 
-    private void scheduleTimeout() {
-        timerHandler.removeCallbacks(timeoutCallback);
-        alarms.cancel(timeoutAlarm);
-        if (!session.timed()) return;
-        // Listener alarms need no exact-alarm permission. They live only with this service.
-        alarms.setExact(AlarmManager.ELAPSED_REALTIME_WAKEUP, session.at(),
-                "BTMicFix auto-stop", timeoutAlarm, timerHandler);
-        timerHandler.postDelayed(timeoutCallback, session.remaining(SystemClock.elapsedRealtime()));
-    }
-
-    private void checkTimeout() {
-        if (hasRequest() && session.expired(SystemClock.elapsedRealtime())) {
-            finishSession(getString(R.string.problem_timeout), true);
-        }
-    }
-
     private void startKeepalive() {
         if (keepalive != null && keepalive.getPlayState() == AudioTrack.PLAYSTATE_PLAYING) return;
         stopKeepalive();
@@ -430,6 +501,7 @@ public final class RoutingService extends Service {
 
     private void stopRouting(String message) {
         clearAutomatic();
+        stopWaiting();
         paused = false;
         finishSession(message, false);
     }
@@ -438,17 +510,9 @@ public final class RoutingService extends Service {
     void pause() {
         if (!enabled()) return;
         clearAutomatic();
+        stopWaiting();
         paused = true;
         finishSession(null, false);
-    }
-
-    /** Automatic mode switched off in settings; a session the user started by hand keeps running. */
-    void disarm() {
-        if (!automaticArmed) return;
-        boolean keep = hasRequest() && !automaticSession;
-        clearAutomatic();
-        if (keep) publish();
-        else finishSession(null, false);
     }
 
     private void clearAutomatic() {
@@ -463,21 +527,19 @@ public final class RoutingService extends Service {
         timerHandler.removeCallbacks(idleCallback);
         releaseRoute();
         problem = message;
-        if (foreground && !automaticArmed && !paused) {
+        if (foreground && !automaticArmed && !waiting && !paused) {
             stopForeground(STOP_FOREGROUND_REMOVE);
             foreground = false;
         }
         publish();
-        if (!automaticArmed && !paused) stopSelf();
+        if (!automaticArmed && !waiting && !paused) stopSelf();
     }
 
     private void releaseRoute() {
-        timerHandler.removeCallbacks(timeoutCallback);
+        timerHandler.removeCallbacks(recover);
         timerHandler.removeCallbacks(settleCallback);
-        alarms.cancel(timeoutAlarm);
-        session.clear();
         stopKeepalive();
-        if (monitoring && !automaticArmed) {
+        if (monitoring && !automaticArmed && !waiting) {
             audio.unregisterAudioDeviceCallback(deviceListener);
             audio.removeOnCommunicationDeviceChangedListener(routeListener);
             audio.removeOnModeChangedListener(modeListener);
@@ -508,7 +570,9 @@ public final class RoutingService extends Service {
                 .setSmallIcon(paused ? R.drawable.ic_pause : R.drawable.ic_mic)
                 .setColor(getColor(state.color()))
                 .setContentTitle(state.title(this))
-                .setContentText(hasRequest() ? requestedName : state.detail(this))
+                .setContentText(state.device(this))
+                .setStyle(new Notification.DecoratedCustomViewStyle())
+                .setCustomContentView(compact(state))
                 .setContentIntent(PendingIntent.getActivity(this, 0,
                         new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE))
                 // Android 14 lets users swipe ongoing notifications away; bring the controls back while running.
@@ -520,14 +584,35 @@ public final class RoutingService extends Service {
             if (state.phase == RoutePhase.LOST) builder.addAction(action(R.drawable.ic_refresh, R.string.reapply, 2, REAPPLY));
             else builder.addAction(action(R.drawable.ic_pause, R.string.pause, 5, PAUSE));
         } else if (paused) builder.addAction(action(R.drawable.ic_play, R.string.resume, 6, START));
-        else builder.addAction(action(R.drawable.ic_mic, R.string.enable, 6, START));
+        else if (!waiting) builder.addAction(action(R.drawable.ic_mic, R.string.enable, 6, START));
         builder.addAction(action(R.drawable.ic_close, R.string.end, 1, STOP));
-        if (timed()) {
-            builder.setWhen(System.currentTimeMillis() + session.remaining(SystemClock.elapsedRealtime()))
-                    .setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true)
-                    .addAction(action(R.drawable.ic_timer, R.string.extend_short, 3, EXTEND));
-        }
         return builder.build();
+    }
+
+    /** Two lines and the buttons in the folded notification, so nothing has to be pulled open first. */
+    private RemoteViews compact(RouteState state) {
+        RemoteViews view = new RemoteViews(getPackageName(), R.layout.notification);
+        view.setTextViewText(R.id.notice_title, state.title(this));
+        view.setTextViewText(R.id.notice_device, state.device(this));
+        boolean lost = state.phase == RoutePhase.LOST;
+        boolean running = hasRequest() && !lost;
+        int label = running ? R.string.pause : lost ? R.string.reapply : paused ? R.string.resume : R.string.enable;
+        view.setImageViewResource(R.id.notice_toggle, running ? R.drawable.ic_pause
+                : lost ? R.drawable.ic_refresh : R.drawable.ic_play);
+        view.setContentDescription(R.id.notice_toggle, getString(label));
+        view.setOnClickPendingIntent(R.id.notice_toggle, running ? command(5, PAUSE)
+                : lost ? command(2, REAPPLY) : command(6, START));
+        view.setViewVisibility(R.id.notice_toggle, waiting ? View.GONE : View.VISIBLE);
+        view.setOnClickPendingIntent(R.id.notice_end, command(1, STOP));
+        // Theme attributes resolve to the light theme here, so name the light and dark colors explicitly.
+        int ink = getColor(R.color.notice_day), paper = getColor(R.color.text);
+        for (int text : new int[]{R.id.notice_title, R.id.notice_device}) {
+            view.setColorInt(text, "setTextColor", ink, paper);
+        }
+        for (int icon : new int[]{R.id.notice_toggle, R.id.notice_end}) {
+            view.setColorInt(icon, "setColorFilter", ink, paper);
+        }
+        return view;
     }
 
     private PendingIntent command(int code, String action) {
@@ -542,9 +627,14 @@ public final class RoutingService extends Service {
 
     @Override public void onDestroy() {
         listeners.clear();
+        if (profile != null) {
+            getSystemService(BluetoothManager.class).getAdapter().closeProfileProxy(BluetoothProfile.HEADSET, profile);
+            profile = null;
+        }
         if (automaticArmed) audio.unregisterAudioRecordingCallback(recordingListener);
         automaticArmed = false;
         timerHandler.removeCallbacks(idleCallback);
+        stopWaiting();
         releaseRoute();
         if (foreground) stopForeground(STOP_FOREGROUND_REMOVE);
         RoutingTileService.refreshTile(this);

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 長按 App 圖示的選單，也是日常行程「應用程式動作」讀取的清單 -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="enable" android:enabled="true" android:icon="@mipmap/ic_shortcut_quick"
+        android:shortcutShortLabel="@string/action_enable" android:shortcutLongLabel="@string/action_enable">
+        <intent android:action="com.btmicfix.action.ENABLE" android:targetPackage="@string/package_name"
+            android:targetClass="com.btmicfix.AutomationActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="disable" android:enabled="true" android:icon="@mipmap/ic_shortcut_stop"
+        android:shortcutShortLabel="@string/action_disable" android:shortcutLongLabel="@string/action_disable">
+        <intent android:action="com.btmicfix.action.DISABLE" android:targetPackage="@string/package_name"
+            android:targetClass="com.btmicfix.AutomationActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="dictate" android:enabled="true" android:icon="@mipmap/ic_shortcut_dictate"
+        android:shortcutShortLabel="@string/dictate" android:shortcutLongLabel="@string/dictate">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="@string/package_name"
+            android:targetClass="com.btmicfix.DictationActivity" />
+    </shortcut>
+</shortcuts>

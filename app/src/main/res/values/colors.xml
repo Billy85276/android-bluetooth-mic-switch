@@ -5,6 +5,7 @@
     <color name="background">#0D1720</color>
     <color name="card">#192B36</color>
     <color name="card_high">#274150</color>
+    <color name="notice_day">#1A1C1E</color>
     <color name="text">#F1F6F8</color>
     <color name="text_dim">#A9BCC6</color>
     <color name="accent">#65E0C7</color>

@@ -15,11 +15,9 @@ public final class DictationActivity extends RouteActivity {
     private EditText text;
     private SharedPreferences drafts;
     private RouteState state;
-    private boolean started;
 
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        started = savedInstanceState != null;
         setContentView(R.layout.dictation);
         applyInsets(findViewById(R.id.root));
         drafts = getSharedPreferences("dictation", MODE_PRIVATE);
@@ -55,13 +53,11 @@ public final class DictationActivity extends RouteActivity {
 
     @Override void render(RouteState current) {
         state = current;
-        if (!started && (current.phase.canStart() || current.phase.routing())) {
-            started = true;
-            if (!current.phase.routing()) enable(null);
-        }
         TextView chip = findViewById(R.id.mic_state);
         chip.setBackgroundTintList(tint(current.color()));
-        setText(chip, current.title(this));
+        // Opening this page never switches the microphone; the user does that with this button.
+        setText(chip, current.phase.canStart() ? getString(R.string.tap_to_enable, current.title(this))
+                : current.title(this));
     }
 
     @Override protected void onPause() {

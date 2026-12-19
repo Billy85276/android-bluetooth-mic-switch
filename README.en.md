@@ -31,14 +31,15 @@ This small app moves recording to the **Bluetooth headset microphone**. Typeless
 
 - **One tap to switch**: tap the big button. Green means it is in use.
 - **Home-screen quick start**: switch without opening the app first.
-- **Notification controls**: pause, resume or end from the notification shade.
+- **Notification controls**: pause, resume or end without expanding the notification.
 - **Dictation page**: opens a text box so the Typeless bubble has somewhere to appear.
-- **Automatic switching**: switches about a second after any app starts recording.
+- **Switch on connect**: a chosen headset switches over as soon as it connects (off by default).
+- **Automation**: Samsung Modes and Routines and similar tools can trigger it.
 - **Update notices**: update inside the app when a new version is out.
 
 The app's interface is in Traditional Chinese only.
 
-![Four states: standby, in use, paused, Bluetooth off](docs/images/btmic/v2/states.jpg)
+![Four states: not enabled, in use, paused, Bluetooth off](docs/images/btmic/v2/states.jpg)
 
 ## Quick start
 
@@ -67,10 +68,10 @@ This app selects the headset with `setCommunicationDevice()` and keeps a silent 
 
 ## Limits
 
-- Music drops to call quality while the app is in use, and it uses a little more battery. It stops after 5 minutes by default.
-- Automatic switching can miss the first second. Enable it before speaking to avoid that.
+- Music drops to call quality while the app is in use, and it uses a little more battery. It stays on until you end it.
+- The optional "only while recording" mode keeps music quality but can miss the first second.
 - You still tap the Typeless bubble yourself.
-- An earlier version worked on a Samsung Galaxy S24+ with a helmet headset and Typeless. Version 1.2.0 has only been tested on an emulator. Other phones and headsets are untested.
+- An earlier version worked on a Samsung Galaxy S24+ with a helmet headset and Typeless. Version 1.3.0 has only been tested on an emulator. Other phones and headsets are untested.
 
 ## Build and contribute
 

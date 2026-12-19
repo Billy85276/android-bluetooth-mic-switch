@@ -13,11 +13,10 @@
     <string name="detail_no_call_mic">到藍牙設定，把這個裝置的「通話」打開</string>
     <string name="title_ready">已連接，尚未啟用</string>
     <string name="detail_ready">點一下，改用藍牙耳機麥克風</string>
-    <string name="title_standby">自動待命中</string>
-    <string name="detail_standby">開始錄音時會自動切換\n也可以點一下立刻啟用</string>
+    <string name="title_standby">待命中，錄音時才切換</string>
+    <string name="detail_standby">有 App 開始錄音時才切換\n也可以點一下立刻啟用</string>
     <string name="title_connecting">切換中…</string>
     <string name="title_active">藍牙耳機麥克風使用中</string>
-    <string name="detail_active">%1$s\n%2$s</string>
     <string name="title_lost">麥克風被改回去了</string>
     <string name="detail_lost">被系統或其他 App 改掉，點一下重新切換</string>
     <string name="title_paused">已暫停</string>
@@ -30,8 +29,6 @@
     <string name="close">關閉</string>
     <string name="back">返回</string>
     <string name="reapply">重新切換</string>
-    <string name="extend">這次再延長 5 分鐘</string>
-    <string name="extend_short">加 5 分鐘</string>
     <string name="fix_permission">允許權限</string>
     <string name="fix_bluetooth">開啟藍牙</string>
     <string name="fix_headset">連接藍牙耳機</string>
@@ -47,13 +44,9 @@
     <string name="not_connected">未連接</string>
     <string name="in_use">使用中</string>
     <string name="paused">已暫停</string>
-    <string name="tap_to_switch">點一下切換</string>
 
     <string name="advanced">進階資訊</string>
-    <string name="diagnostics">目前通話裝置：%1$s\n音訊模式：%2$d（0 是正常，2 或 3 是通話中）\n無聲維持播放：%3$s\n自動停止：%4$s\n自動切換：%5$s</string>
-    <string name="until_stopped">直到我按結束</string>
-    <string name="minutes">%1$d 分鐘</string>
-    <string name="auto_stop_in">%1$d 分 %2$02d 秒後自動停止</string>
+    <string name="diagnostics">目前通話裝置：%1$s\n音訊模式：%2$d（0 是正常，2 或 3 是通話中）\n無聲維持播放：%3$s\n錄音時才切換：%4$s</string>
 
     <string name="source">原作者倉庫</string>
     <string name="source_url" translatable="false">https://github.com/robertojrdev/bluetooth-mic-router</string>
@@ -62,27 +55,22 @@
 
     <string name="settings">設定</string>
     <string name="section_quick">快速啟用</string>
-    <string name="section_routing">切換方式</string>
+    <string name="section_routing">自動化</string>
     <string name="section_privacy">隱私</string>
     <string name="shortcut_quick">快速啟用</string>
     <string name="shortcut_title">新增桌面快速啟用圖示</string>
     <string name="shortcut_detail">點桌面圖示就直接啟用，不用先打開 App</string>
     <string name="shortcut_added">桌面已經有了，再按可以更新或重新加入</string>
-    <string name="shortcut_unsupported">你的手機桌面不支援。可以長按 App 圖示，再把「快速啟用」拖到桌面。</string>
+    <string name="shortcut_unsupported">你的手機桌面不支援。可以長按 App 圖示，再把「啟用耳機麥克風」拖到桌面。</string>
     <string name="tile_title">加到下拉快捷按鈕</string>
     <string name="tile_detail">從螢幕上方往下滑，就能開關</string>
     <string name="tile_added">已加入，往下滑就看得到</string>
     <string name="tile_manual">也可以編輯下拉快捷面板，把「藍牙耳機麥克風」拖進去</string>
-    <string name="tile_standby">自動待命中</string>
+    <string name="tile_standby">待命中</string>
     <string name="tile_lost">被改掉了，點一下重新切換</string>
     <string name="notification_title">在通知欄顯示控制按鈕</string>
     <string name="notification_detail">顯示目前狀態，可直接暫停或結束。要隱藏時會帶你到系統頁面關閉</string>
-    <string name="automatic_title">錄音時自動切換</string>
-    <string name="automatic_detail">任何 App 開始錄音，就改用藍牙耳機麥克風。切換約需 1 秒，開頭可能漏字</string>
-    <string name="duration_title">自動停止時間</string>
     <string name="next_time">下次啟用時生效</string>
-    <string name="preferred_title">固定使用的耳機</string>
-    <string name="preferred_any">不固定，用上次那一個</string>
     <string name="privacy_title">不錄音、不收集資料</string>
     <string name="privacy_detail">只有檢查與下載更新時會連網。使用期間會播放無聲音訊，讓耳機麥克風保持連線。會多耗一點電，音樂也會變成通話音質</string>
 
@@ -96,16 +84,13 @@
     <string name="channel_name">藍牙耳機麥克風控制</string>
     <string name="channel_detail">顯示目前狀態，以及暫停與結束按鈕</string>
     <string name="problem_call">電話進行中，已先停止切換</string>
-    <string name="problem_disconnected">耳機斷線了，已停止切換</string>
     <string name="problem_no_headset">找不到藍牙耳機，請確認耳機已連上</string>
-    <string name="problem_choose">連了不只一個耳機，請到主畫面點你要用的那一個</string>
-    <string name="problem_preferred_missing">設定裡固定使用的耳機沒有連上</string>
+    <string name="problem_choose">連了不只一個耳機，請先在下面選一個</string>
     <string name="problem_busy">正在通話或語音聊天，結束後再試一次</string>
     <string name="problem_rejected">手機拒絕了這次切換，請重新連接耳機再試</string>
     <string name="problem_start">手機沒有允許啟動，請打開 App 再試一次</string>
     <string name="problem_open">手機上沒有可以開啟的程式</string>
-    <string name="problem_automatic">無法啟用自動切換，請改用手動</string>
-    <string name="problem_timeout">時間到，已自動停止</string>
+    <string name="problem_automatic">無法進入待命，請改用手動</string>
 
     <string name="version">版本 %1$s，點一下檢查更新</string>
     <string name="section_update">更新</string>
@@ -136,5 +121,27 @@
     <string name="update_notice">點一下打開 App，再按「立即更新」</string>
     <string name="update_last_step">更新只差最後一步</string>
     <string name="update_done">已更新到 %1$s</string>
-    <string name="update_reopen">點一下打開，自動切換才會繼續待命</string>
+    <string name="update_reopen">之前若有啟用，請點一下打開再啟用</string>
+
+    <string name="device">使用的藍牙設備：%1$s</string>
+    <string name="selected">已選用</string>
+    <string name="choose">改用這個</string>
+    <string name="other_headset">已連接，但手機目前沒有選它</string>
+    <string name="other_headset_help">手機一次只開放一個耳機的麥克風。請在藍牙設定改選「%1$s」，再回來</string>
+    <string name="tap_to_enable">%1$s・點一下啟用</string>
+    <string name="title_waiting">等待藍牙耳機連線</string>
+    <string name="detail_waiting">連上就會自動啟用，最多等 1 分鐘</string>
+    <string name="problem_wait">等了 1 分鐘，耳機沒有連上</string>
+    <string name="on_connect">連上耳機就自動啟用</string>
+    <string name="on_connect_detail">「%1$s」一連上就啟用，不用打開 App</string>
+    <string name="on_connect_unknown">先連上耳機，才能打開這個功能</string>
+    <string name="connect_mode_title">連上耳機後要做什麼</string>
+    <string name="connect_now">直接啟用，一直開著</string>
+    <string name="connect_now_detail">說話不會漏字；音樂與導航會變成通話音質</string>
+    <string name="connect_standby">待命，有 App 錄音時才切換</string>
+    <string name="connect_standby_detail">平常維持原本音質；開頭約 1 秒可能漏字</string>
+    <string name="app_icon_title">多一個「啟用耳機麥克風」App 圖示</string>
+    <string name="app_icon_detail">給日常行程用：選「開啟應用程式」再選它，就會啟用</string>
+    <string name="action_enable">啟用耳機麥克風</string>
+    <string name="action_disable">停止耳機麥克風</string>
 </resources>

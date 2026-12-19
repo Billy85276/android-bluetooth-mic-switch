@@ -18,16 +18,17 @@ import android.view.ViewGroup;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.ScrollView;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 public final class MainActivity extends RouteActivity {
     private RoutingSettings settings;
     private RouteState state;
     private String drawnDevices;
-    private boolean automaticStartupAttempted;
 
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -46,8 +47,11 @@ public final class MainActivity extends RouteActivity {
             update();
         });
         findViewById(R.id.reapply).setOnClickListener(view -> enable(null));
-        findViewById(R.id.extend).setOnClickListener(view -> startService(
-                new Intent(this, RoutingService.class).setAction(RoutingService.EXTEND)));
+        findViewById(R.id.on_connect).setOnClickListener(view -> {
+            if (state == null || state.name.isEmpty()) return;
+            settings.onConnect(state.name, !settings.onConnect(state.name));
+            update();
+        });
         findViewById(R.id.source).setOnClickListener(view ->
                 open(new Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.source_url)))));
         findViewById(R.id.license).setOnClickListener(view -> showLicense());
@@ -71,25 +75,15 @@ public final class MainActivity extends RouteActivity {
         }
     }
 
-    @Override protected void onStart() {
-        automaticStartupAttempted = false;
-        super.onStart();
-    }
-
     @Override void onServiceReady() {
-        if (automaticStartupAttempted
-                || checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) return;
-        automaticStartupAttempted = true;
+        // Opening the app only shows the state. Nothing is switched until the user asks for it.
+        if (checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) return;
         if (Build.VERSION.SDK_INT >= 33 && !settings.askedNotifications()) {
             // Updates from older versions already have Nearby devices; offer the notification controls once.
             settings.askedNotifications(true);
             if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                 requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 2);
             }
-        }
-        // A pause made by the user survives reopening the app.
-        if (settings.automatic() && !service.enabled() && !service.paused()) {
-            startRouting(new Intent(this, RoutingService.class).setAction(RoutingService.ARM));
         }
     }
 
@@ -109,6 +103,7 @@ public final class MainActivity extends RouteActivity {
                 current.bluetoothOn ? R.color.card_high : R.color.state_warn);
         bluetooth.setOnClickListener(view -> open(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)));
         drawDevices(current);
+        drawOnConnect(current);
         drawUpdate();
 
         boolean advanced = settings.advanced();
@@ -117,8 +112,24 @@ public final class MainActivity extends RouteActivity {
         if (advanced) {
             setText(findViewById(R.id.diagnostics), service.diagnostics());
             findViewById(R.id.reapply).setVisibility(service.hasRequest() ? View.VISIBLE : View.GONE);
-            findViewById(R.id.extend).setVisibility(service.timed() ? View.VISIBLE : View.GONE);
         }
+    }
+
+    private void drawOnConnect(RouteState current) {
+        View row = findViewById(R.id.on_connect);
+        boolean known = !current.name.isEmpty();
+        boolean on = settings.onConnect(current.name);
+        ImageView image = row.findViewById(R.id.row_icon);
+        image.setImageResource(R.drawable.ic_auto);
+        image.setImageTintList(tint(R.color.text));
+        setText(row.findViewById(R.id.row_title), getString(R.string.on_connect));
+        setText(row.findViewById(R.id.row_detail), known
+                ? getString(R.string.on_connect_detail, current.name) : getString(R.string.on_connect_unknown));
+        Switch toggle = row.findViewById(R.id.row_switch);
+        toggle.setVisibility(View.VISIBLE);
+        toggle.setEnabled(known);
+        toggle.setChecked(on);
+        row.setStateDescription(getString(on ? R.string.on : R.string.off));
     }
 
     private void drawUpdate() {
@@ -136,8 +147,10 @@ public final class MainActivity extends RouteActivity {
                 : getString(phase == Updates.Phase.FAILED ? R.string.update_retry : R.string.update_now));
     }
 
+    /** This list only chooses a headset. Starting, pausing and ending belong to the big button. */
     private void drawDevices(RouteState current) {
-        StringBuilder signature = new StringBuilder(current.phase.name());
+        List<String> others = service.otherHeadsets(current.headsets);
+        StringBuilder signature = new StringBuilder(current.phase.name()).append(current.name).append(others);
         for (AudioDeviceInfo device : current.headsets) signature.append('|').append(device.getId());
         if (service.hasRequest()) signature.append('>').append(service.requestedId());
         if (signature.toString().equals(drawnDevices)) return;
@@ -146,32 +159,44 @@ public final class MainActivity extends RouteActivity {
         list.removeAllViews();
         Set<String> shown = new HashSet<>();
         for (AudioDeviceInfo device : current.headsets) {
-            boolean selected = service.hasRequest() && service.requestedId() == device.getId();
+            String name = RoutingService.name(device);
             // One headset can offer two Bluetooth profiles; list both only in advanced mode.
-            if (!settings.advanced() && shown.contains(RoutingService.name(device))) continue;
-            shown.add(RoutingService.name(device));
-            if (!settings.advanced() && service.hasRequest()
-                    && RoutingService.name(device).equals(service.headsetName())) selected = true;
-            boolean active = selected && current.phase == RoutePhase.ACTIVE;
-            boolean paused = current.phase == RoutePhase.PAUSED && RoutingService.name(device).equals(current.name);
-            View row = LayoutInflater.from(this).inflate(R.layout.row, list, false);
-            fill(row, R.drawable.ic_headset, RoutingService.name(device),
-                    settings.advanced() ? RoutingService.profile(device) : getString(R.string.connected),
-                    getString(active ? R.string.in_use : paused ? R.string.paused : R.string.tap_to_switch),
-                    active ? R.color.state_active : paused ? R.color.state_warn : R.color.state_idle);
+            if (!settings.advanced() && shown.contains(name)) continue;
+            shown.add(name);
+            boolean selected = settings.advanced() && service.hasRequest()
+                    ? service.requestedId() == device.getId() : name.equals(current.name);
+            View row = addRow(list, name, settings.advanced() ? RoutingService.profile(device)
+                    : getString(R.string.connected), selected ? R.string.selected : R.string.choose,
+                    !selected ? R.color.state_idle
+                    : current.phase == RoutePhase.ACTIVE ? R.color.state_active : R.color.card_high);
+            if (selected) continue;
             row.setOnClickListener(view -> {
-                if (active && service != null) service.pause();
-                else enable(device);
+                settings.lastUsed(device);
+                // Moves a running route to the new headset; otherwise only remembers the choice.
+                if (service != null && service.hasRequest()) enable(device);
+                drawnDevices = null;
+                update();
             });
-            list.addView(row);
+        }
+        for (String name : others) {
+            shown.add(name);
+            addRow(list, name, getString(R.string.other_headset), R.string.choose, R.color.state_idle)
+                    .setOnClickListener(view -> {
+                        Toast.makeText(this, getString(R.string.other_headset_help, name), Toast.LENGTH_LONG).show();
+                        open(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS));
+                    });
         }
         if (shown.isEmpty() && current.bluetoothOn && current.phase != RoutePhase.PERMISSION) {
-            View row = LayoutInflater.from(this).inflate(R.layout.row, list, false);
-            fill(row, R.drawable.ic_headset, getString(R.string.headset), null,
-                    getString(R.string.not_connected), R.color.state_idle);
-            row.setOnClickListener(view -> open(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)));
-            list.addView(row);
+            addRow(list, getString(R.string.headset), null, R.string.not_connected, R.color.state_idle)
+                    .setOnClickListener(view -> open(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)));
         }
+    }
+
+    private View addRow(ViewGroup list, String title, String detail, int pill, int color) {
+        View row = LayoutInflater.from(this).inflate(R.layout.row, list, false);
+        fill(row, R.drawable.ic_headset, title, detail, getString(pill), color);
+        list.addView(row);
+        return row;
     }
 
     private void fill(View row, int icon, String title, String detail, String pill, int color) {

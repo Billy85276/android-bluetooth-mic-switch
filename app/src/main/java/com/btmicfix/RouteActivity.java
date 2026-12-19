@@ -142,12 +142,14 @@ abstract class RouteActivity extends Activity {
             case PERMISSION: askPermissions(); break;
             case BLUETOOTH_OFF: open(new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)); break;
             case NO_HEADSET: case NO_CALL_MIC: open(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)); break;
+            case WAITING: open(new Intent(state.bluetoothOn ? Settings.ACTION_BLUETOOTH_SETTINGS
+                    : BluetoothAdapter.ACTION_REQUEST_ENABLE)); break;
             case ACTIVE: case CONNECTING: if (service != null) service.pause(); break;
             default: enable(null);
         }
     }
 
-    /** device null means: the preferred, last used or only connected headset. */
+    /** device null means: the last used or only connected headset. */
     final void enable(AudioDeviceInfo device) {
         Intent intent = new Intent(this, RoutingService.class).setAction(RoutingService.START);
         if (device != null) intent.putExtra(RoutingService.DEVICE_ID, device.getId());

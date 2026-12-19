@@ -2,12 +2,13 @@ package com.btmicfix;
 
 /** What the user should see right now. Pure decision logic so it can be checked without a phone. */
 enum RoutePhase {
-    PERMISSION, BLUETOOTH_OFF, NO_HEADSET, NO_CALL_MIC, READY, STANDBY, CONNECTING, ACTIVE, LOST, PAUSED;
+    PERMISSION, BLUETOOTH_OFF, NO_HEADSET, NO_CALL_MIC, WAITING, READY, STANDBY, CONNECTING, ACTIVE, LOST, PAUSED;
 
     static RoutePhase of(boolean permission, boolean bluetoothOn, boolean headset, boolean mediaOnly,
-            boolean requested, boolean matches, boolean settling, boolean paused, boolean armed) {
+            boolean requested, boolean matches, boolean settling, boolean paused, boolean armed, boolean waiting) {
         if (!permission) return PERMISSION;
         if (requested) return matches ? ACTIVE : settling ? CONNECTING : LOST;
+        if (waiting) return WAITING;
         if (!bluetoothOn) return BLUETOOTH_OFF;
         if (!headset) return mediaOnly ? NO_CALL_MIC : NO_HEADSET;
         if (paused) return PAUSED;

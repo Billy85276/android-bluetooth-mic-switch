@@ -1,6 +1,6 @@
 package com.btmicfix;
 
-/** Host-side checks of deadlines and automatic restart policy; no Android mocks/dependencies. */
+/** Host-side checks of the shown phase, updates and automatic restart policy; no Android mocks/dependencies. */
 public final class SessionPolicyTest {
     private static void check(boolean result, String message) {
         if (!result) throw new AssertionError(message);
@@ -8,30 +8,10 @@ public final class SessionPolicyTest {
 
     private static RoutePhase phase(boolean permission, boolean bluetooth, boolean headset, boolean requested,
             boolean matches, boolean paused, boolean armed) {
-        return RoutePhase.of(permission, bluetooth, headset, false, requested, matches, false, paused, armed);
+        return RoutePhase.of(permission, bluetooth, headset, false, requested, matches, false, paused, armed, false);
     }
 
     public static void main(String[] args) {
-        long start = 12_345;
-        SessionDeadline timer = new SessionDeadline();
-        timer.start(start, 5);
-        check(!timer.expired(start + 299_999), "Five-minute session ended early");
-        check(timer.expired(start + 300_000), "Deadline boundary must expire");
-        check(!timer.extend(start + 300_001), "An expired session must not be resurrected");
-        timer.start(start, 10);
-        check(timer.extend(start + 60_000), "Live session should extend");
-        check(timer.remaining(start + 60_000) == 840_000, "Extend adds to original deadline, not current time");
-        check(timer.expired(start + 900_000), "Extended session must still expire");
-        timer.start(start, 0);
-        check(!timer.timed() && !timer.expired(start + 86_400_000), "Until-stop must not expire");
-        check(!timer.extend(start + 1), "Indefinite session must stay indefinite");
-        timer.start(start, Integer.MAX_VALUE);
-        check(timer.at() == start + 300_000, "Invalid saved duration must fall back to five minutes");
-        timer.start(start, -1);
-        check(timer.at() == start + 300_000, "Negative duration must not bypass auto-stop");
-        timer.clear();
-        check(!timer.timed(), "Stop must clear the deadline");
-
         AutomaticPolicy auto = new AutomaticPolicy();
         auto.update(true);
         check(auto.mayStart(), "Recording start should allow routing");
@@ -56,6 +36,9 @@ public final class SessionPolicyTest {
         check(phase(true, true, false, false, false, true, false) == RoutePhase.NO_HEADSET,
                 "Paused without a headset must ask for the headset");
         check(!RoutePhase.BLUETOOTH_OFF.canStart() && RoutePhase.PAUSED.canStart(), "Only ready states can start");
+        check(RoutePhase.of(true, false, false, false, false, false, false, false, false, true) == RoutePhase.WAITING,
+                "Waiting for the headset is visible, even before Bluetooth is on");
+        check(!RoutePhase.WAITING.canStart() && !RoutePhase.WAITING.routing(), "Waiting is not in use");
         String hash = "0123456789abcdef".repeat(4);
         check(UpdatePolicy.newer(9, 8) && !UpdatePolicy.newer(8, 8) && !UpdatePolicy.newer(7, 8),
                 "Only a higher version code is an update");
@@ -68,6 +51,6 @@ public final class SessionPolicyTest {
         check(!UpdatePolicy.trusted("https://example.com.evil.test/download/a.apk", site)
                 && !UpdatePolicy.trusted("http://example.com/download/a.apk", site)
                 && !UpdatePolicy.trusted(site + "/download/../a.apk", site), "Other sources are rejected");
-        System.out.println("Session deadline and automatic restart checks passed");
+        System.out.println("Phase, update and automatic restart checks passed");
     }
 }

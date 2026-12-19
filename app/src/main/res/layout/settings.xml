@@ -17,9 +17,8 @@
         <include android:id="@+id/tile" layout="@layout/row" />
         <include android:id="@+id/notification" layout="@layout/row" />
         <TextView style="@style/Section" android:text="@string/section_routing" />
-        <include android:id="@+id/automatic" layout="@layout/row" />
-        <include android:id="@+id/duration" layout="@layout/row" />
-        <include android:id="@+id/preferred" layout="@layout/row" />
+        <include android:id="@+id/connect_mode" layout="@layout/row" />
+        <include android:id="@+id/app_icon" layout="@layout/row" />
         <TextView style="@style/Section" android:text="@string/section_update" />
         <include android:id="@+id/update_auto" layout="@layout/row" />
         <include android:id="@+id/update_check" layout="@layout/row" />

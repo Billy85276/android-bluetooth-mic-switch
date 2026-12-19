@@ -1,43 +1,50 @@
 package com.btmicfix;
 
 import android.app.Activity;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
 import android.graphics.drawable.Icon;
 import android.widget.Toast;
-import java.util.Arrays;
 import java.util.Collections;
 
-/** Home-screen quick start icon, plus the long-press menu of the app icon. */
+/** Home-screen quick start icon, and the optional second app icon for automation apps. */
 final class Shortcuts {
     private static final String QUICK = "quick_start";
-    private static final String DICTATE = "dictation";
+    private static final String ENABLE_ICON = "com.btmicfix.EnableIcon";
 
     private Shortcuts() { }
 
-    private static ShortcutInfo build(Context context, String id, int label, int icon, Class<? extends Activity> target) {
-        return new ShortcutInfo.Builder(context, id)
-                .setShortLabel(context.getString(label))
-                .setIcon(Icon.createWithResource(context, icon))
-                .setIntent(new Intent(Intent.ACTION_VIEW, null, context, target))
-                .build();
-    }
-
     private static ShortcutInfo quick(Context context) {
-        return build(context, QUICK, R.string.shortcut_quick, R.mipmap.ic_shortcut_quick, QuickStartActivity.class);
+        return new ShortcutInfo.Builder(context, QUICK)
+                .setShortLabel(context.getString(R.string.shortcut_quick))
+                .setIcon(Icon.createWithResource(context, R.mipmap.ic_shortcut_quick))
+                .setIntent(new Intent(Intent.ACTION_VIEW, null, context, QuickStartActivity.class)).build();
     }
 
+    /** The long-press menu and the actions offered to automation apps are fixed in res/xml/shortcuts.xml. */
     static void publish(Context context) {
         ShortcutManager manager = context.getSystemService(ShortcutManager.class);
         if (manager == null) return;
         try {
-            manager.setDynamicShortcuts(Arrays.asList(quick(context), build(context, DICTATE,
-                    R.string.dictate, R.mipmap.ic_shortcut_dictate, DictationActivity.class)));
+            manager.removeAllDynamicShortcuts(); // Versions before 1.3.0 published them at run time.
         } catch (RuntimeException ignored) {
-            // Shortcuts are a convenience; a locked user or launcher limit must not block the app.
+            // Shortcuts are a convenience; a locked user must not block the app.
         }
+    }
+
+    static boolean enableIconShown(Context context) {
+        return context.getPackageManager().getComponentEnabledSetting(new ComponentName(context, ENABLE_ICON))
+                == PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
+    }
+
+    static void enableIcon(Context context, boolean show) {
+        context.getPackageManager().setComponentEnabledSetting(new ComponentName(context, ENABLE_ICON),
+                show ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                        : PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, PackageManager.DONT_KILL_APP);
     }
 
     /** Refreshes an icon that is already pinned, then asks the launcher to add one. */

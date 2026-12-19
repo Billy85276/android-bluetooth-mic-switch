@@ -14,8 +14,9 @@ android {
         minSdk = 31
         targetSdk = 35
         // The override builds an "older" copy for update tests; never publish such a build.
-        versionCode = providers.gradleProperty("testVersionCode").getOrElse("8").toInt()
-        versionName = "1.2.0"
+        versionCode = providers.gradleProperty("testVersionCode").getOrElse("9").toInt()
+        versionName = "1.3.0"
+        resValue("string", "package_name", applicationId!!)
         buildConfigField("String", "SITE_URL", "\"$siteUrl\"")
         manifestPlaceholders["cleartext"] = siteUrl.startsWith("http://").toString()
     }
@@ -37,7 +38,7 @@ android {
             if (!signingStore.isNullOrBlank()) signingConfig = signingConfigs.getByName("localRelease")
         }
     }
-    buildFeatures { buildConfig = true }
+    buildFeatures { buildConfig = true; resValues = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

@@ -17,7 +17,7 @@ Wrapper 從官方 Gradle 發行站下載，並固定了發行檔的檢查碼（c
 
 ```sh
 mkdir -p /tmp/bmr-policy-tests
-javac -d /tmp/bmr-policy-tests app/src/main/java/com/btmicfix/SessionDeadline.java app/src/main/java/com/btmicfix/AutomaticPolicy.java app/src/main/java/com/btmicfix/RoutePhase.java app/src/main/java/com/btmicfix/UpdatePolicy.java tests/SessionPolicyTest.java
+javac -d /tmp/bmr-policy-tests app/src/main/java/com/btmicfix/AutomaticPolicy.java app/src/main/java/com/btmicfix/RoutePhase.java app/src/main/java/com/btmicfix/UpdatePolicy.java tests/SessionPolicyTest.java
 java -cp /tmp/bmr-policy-tests com.btmicfix.SessionPolicyTest
 ```
 
