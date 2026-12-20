@@ -19,6 +19,9 @@
     <string name="title_active">藍牙耳機麥克風使用中</string>
     <string name="title_lost">麥克風被改回去了</string>
     <string name="detail_lost">被系統或其他 App 改掉，點一下重新切換</string>
+    <string name="title_call">通話中，耳機交給通話使用</string>
+    <string name="detail_call">要用耳機或手機講，在通話畫面選就好\n通話結束後自動恢復</string>
+    <string name="badge_call">通話中</string>
     <string name="title_paused">已暫停</string>
     <string name="detail_paused">現在用手機內建麥克風，點一下繼續</string>
 
@@ -78,7 +81,6 @@
 
     <string name="channel_name">藍牙耳機麥克風控制</string>
     <string name="channel_detail">顯示目前狀態，以及暫停與結束按鈕</string>
-    <string name="problem_call">電話進行中，已先停止切換</string>
     <string name="problem_no_headset">找不到藍牙耳機，請確認耳機已連上</string>
     <string name="problem_choose">連了不只一個耳機，請先在下面選一個</string>
     <string name="problem_busy">正在通話或語音聊天，結束後再試一次</string>

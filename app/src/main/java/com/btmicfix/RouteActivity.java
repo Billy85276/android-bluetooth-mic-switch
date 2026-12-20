@@ -145,6 +145,7 @@ abstract class RouteActivity extends Activity {
             case WAITING: open(new Intent(state.bluetoothOn ? Settings.ACTION_BLUETOOTH_SETTINGS
                     : BluetoothAdapter.ACTION_REQUEST_ENABLE)); break;
             case ACTIVE: case CONNECTING: if (service != null) service.pause(); break;
+            case CALL: break; // It continues by itself after the call.
             default: enable(null);
         }
     }

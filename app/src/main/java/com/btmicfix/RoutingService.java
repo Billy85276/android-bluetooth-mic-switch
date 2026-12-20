@@ -12,7 +12,10 @@ import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothHeadset;
 import android.bluetooth.BluetoothManager;
 import android.bluetooth.BluetoothProfile;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.graphics.drawable.Icon;
@@ -21,6 +24,7 @@ import android.media.AudioDeviceInfo;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioManager;
+import android.media.AudioPlaybackConfiguration;
 import android.media.AudioTrack;
 import android.media.AudioRecordingConfiguration;
 import android.media.MediaRecorder;
@@ -31,6 +35,7 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.service.notification.StatusBarNotification;
 import android.util.Log;
+import android.view.KeyEvent;
 import android.view.View;
 import android.widget.RemoteViews;
 import java.util.ArrayList;
@@ -110,14 +115,168 @@ public final class RoutingService extends Service {
                 scheduleRecovery();
                 publish();
             };
-    private final AudioManager.OnModeChangedListener modeListener = mode -> {
-        if (automaticSession && (mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_RINGTONE)) {
-            finishSession(getString(R.string.problem_call), true);
-        } else {
-            scheduleRecovery(); // For example when a phone call has just ended.
-            publish();
+    private final AudioManager.OnModeChangedListener modeListener = this::modeChangedTo;
+    /** Internet call apps may ring without changing the audio mode; the ringtone itself still shows it. */
+    private final AudioManager.AudioPlaybackCallback ringListener = new AudioManager.AudioPlaybackCallback() {
+        @Override public void onPlaybackConfigChanged(List<AudioPlaybackConfiguration> configs) {
+            boolean before = ringing;
+            readRinging(configs);
+            if (ringing != before) callChanged();
         }
     };
+    private boolean ringing;
+    private boolean called;
+    /** Always-on mode during a call: switched off, but to be switched on again afterwards. */
+    private boolean suspended;
+
+    private void readRinging(List<AudioPlaybackConfiguration> configs) {
+        ringing = false;
+        for (AudioPlaybackConfiguration config : configs) {
+            if (config.getAudioAttributes().getUsage() == AudioAttributes.USAGE_NOTIFICATION_RINGTONE) ringing = true;
+        }
+    }
+
+    /** A phone or internet call is ringing or running. It decides alone which microphone and speaker to use. */
+    private boolean inCall() { return ringing || audio.getMode() != AudioManager.MODE_NORMAL; }
+
+    private void modeChangedTo(int mode) {
+        if (borrowedMode && !borrowedLeft && mode == AudioManager.MODE_RINGTONE) {
+            // Only this event confirms the new owner, getMode() runs ahead of it. The Bluetooth part follows just behind.
+            timerHandler.removeCallbacks(leave);
+            timerHandler.postDelayed(leave, OWNER_MS);
+        } else callChanged();
+    }
+
+    private void callChanged() {
+        timerHandler.removeCallbacks(afterCall);
+        if (!inCall()) {
+            if (called) timerHandler.postDelayed(afterCall, RECOVER_MS);
+            scheduleRecovery();
+            publish();
+            return;
+        }
+        called = true;
+        if (borrowedMode) return;
+        boolean internetCall = audio.getMode() == AudioManager.MODE_IN_COMMUNICATION;
+        if (!internetCall && hasRequest()) {
+            // Android closes the link itself for a phone call. An app that rings like a phone leaves it stuck too,
+            // but that can only be told apart once its call begins.
+            leftRinging = true;
+            leaveToCall();
+        } else if (!hasRequest() && !(internetCall && leftRinging && onHeadset())) {
+            publish();
+        } else {
+            // Once another app owns the audio mode, Android ignores that this app lets go, and the call stays stuck
+            // on the headset. Own the mode for a moment, let go, and hand it back. Asking for the mode that is
+            // already set would not change the owner. Never done outside a call: dictation apps would refuse to start.
+            borrowedMode = true;
+            borrowedLeft = false;
+            audio.setMode(AudioManager.MODE_RINGTONE);
+            timerHandler.postDelayed(leave, OWNER_LIMIT_MS);
+        }
+    }
+
+    private static final long OWNER_MS = 150;
+    private static final long OWNER_LIMIT_MS = 1_000;
+    private boolean borrowedMode;
+    private final Runnable returnMode = this::returnMode;
+    private final Runnable leave = this::leaveBorrowed;
+
+    private boolean borrowedLeft;
+    private boolean leftRinging;
+
+    private boolean onHeadset() {
+        AudioDeviceInfo device = audio.getCommunicationDevice();
+        return device != null && device.getType() == AudioDeviceInfo.TYPE_BLUETOOTH_SCO;
+    }
+
+    private void leaveBorrowed() {
+        borrowedLeft = true;
+        leftRinging = false;
+        if (hasRequest()) {
+            leaveToCall();
+        } else if (onHeadset()) {
+            // Let go a second time, now as the owner. If the call app chose the headset, its choice is applied again.
+            audio.setCommunicationDevice(audio.getCommunicationDevice());
+            audio.clearCommunicationDevice();
+        }
+        timerHandler.postDelayed(returnMode, OWNER_MS);
+    }
+
+    private void returnMode() {
+        timerHandler.removeCallbacks(leave);
+        timerHandler.removeCallbacks(returnMode);
+        if (borrowedMode) audio.setMode(AudioManager.MODE_NORMAL);
+        borrowedMode = false;
+    }
+
+    private void leaveToCall() {
+        if (automaticSession) finishSession(null, true);
+        else suspend();
+    }
+
+    private void suspend() {
+        suspended = true;
+        releaseRoute();
+        monitorDevices();
+        publish();
+    }
+
+    /** Waits a moment, because ringing ends just before the call itself begins. */
+    private final Runnable afterCall = () -> {
+        if (inCall()) return;
+        called = false;
+        leftRinging = false;
+        if (suspended) {
+            AudioDeviceInfo device = new RoutingSettings(this).pick(audio.getAvailableCommunicationDevices());
+            if (device != null) start(device.getId());
+            else waitForHeadset(new RoutingSettings(this).lastUsedName());
+        }
+        publish();
+    };
+
+    /** Younger links may still be the end of someone else's call. */
+    private static final long LINKED_MS = 1_500;
+    private static final long REOPEN_MS = 4_000;
+    private long linkedAt;
+    private long droppedAt;
+    /**
+     * While its microphone is on, a headset believes it is in a call, so its play/pause button means "hang up".
+     * Android hides that press and opens the link again at once; the short gap is all there is to see.
+     */
+    private final BroadcastReceiver linkListener = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) {
+            int state = intent.getIntExtra(AudioManager.EXTRA_SCO_AUDIO_STATE, AudioManager.SCO_AUDIO_STATE_ERROR);
+            long now = SystemClock.elapsedRealtime();
+            if (state == AudioManager.SCO_AUDIO_STATE_CONNECTED) {
+                linkedAt = now;
+                boolean reopened = droppedAt != 0 && now - droppedAt < REOPEN_MS;
+                droppedAt = 0;
+                if (reopened) headsetPressed();
+            } else if (state == AudioManager.SCO_AUDIO_STATE_DISCONNECTED && !isInitialStickyBroadcast()) {
+                // A lost headset does not come back like this, and a call shows itself before the link returns.
+                droppedAt = linkedAt != 0 && hasRequest() && now - routedAt > LINKED_MS ? now : 0;
+                linkedAt = 0;
+            }
+        }
+    };
+
+    private void headsetPressed() {
+        if (!hasRequest() || inCall()) return;
+        Log.i("BTMicFix", "Headset button");
+        // Do what the button would have done without this app.
+        if (audio.isMusicActive()) mediaKey(KeyEvent.KEYCODE_MEDIA_PAUSE);
+        else if (!automaticSession && audio.getActiveRecordingConfigurations().isEmpty()) {
+            mediaKey(KeyEvent.KEYCODE_MEDIA_PLAY);
+        }
+        // Music this app had paused continues as soon as the headset is free.
+        if (automaticSession) finishSession(null, true);
+    }
+
+    private void mediaKey(int code) {
+        audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, code));
+        audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, code));
+    }
     private final AudioDeviceCallback deviceListener = new AudioDeviceCallback() {
         @Override public void onAudioDevicesRemoved(AudioDeviceInfo[] removed) {
             if (automaticArmed && new RouteState(RoutingService.this, RoutingService.this).headsets.isEmpty()) {
@@ -194,7 +353,9 @@ public final class RoutingService extends Service {
     void addListener(Runnable listener) { listeners.add(listener); }
     void removeListener(Runnable listener) { listeners.remove(listener); }
     boolean hasRequest() { return requestedId != null; }
-    boolean enabled() { return automaticArmed || waiting || hasRequest(); }
+    boolean enabled() { return automaticArmed || waiting || suspended || hasRequest(); }
+    /** Enabled, but a call has the headset to itself for now. */
+    boolean yielding() { return (automaticArmed || suspended) && inCall(); }
     boolean waiting() { return waiting; }
     boolean automatic() { return automaticArmed; }
     /** In use for one recording: the normal sound returns by itself afterwards. */
@@ -310,13 +471,21 @@ public final class RoutingService extends Service {
         stopWaiting();
         if (!new RoutingSettings(this).smart()) {
             clearAutomatic();
+            if (inCall()) {
+                paused = false;
+                called = true;
+                suspend();
+                return;
+            }
             route(id, false);
             MusicPause.release();
             return;
         }
+        suspended = false;
         readyUntil = SystemClock.elapsedRealtime() + READY_MS;
         if (!armAutomatic()) return;
-        if (route(id, true)) readRecordingState();
+        if (inCall()) callChanged();
+        else if (route(id, true)) readRecordingState();
     }
 
     /** Applies a changed setting to a running session at once. */
@@ -359,10 +528,8 @@ public final class RoutingService extends Service {
             if (automaticRequest && automaticPolicy.recording()) MusicPause.holdIfStillPlaying(this);
             else if (automaticRequest) MusicPause.hold(this);
             if (!ownsRoute) {
-                int existingMode = audio.getMode();
-                // Avoid overriding an existing call or another app's communication session.
-                if (existingMode != AudioManager.MODE_NORMAL
-                        && !(automaticRequest && existingMode == AudioManager.MODE_IN_COMMUNICATION)) {
+                // Never override a call or another app's communication session.
+                if (inCall()) {
                     finishSession(getString(R.string.problem_busy), true);
                     return false;
                 }
@@ -380,6 +547,7 @@ public final class RoutingService extends Service {
             requestedId = target.getId();
             requestedName = name(target);
             paused = false;
+            suspended = false;
             stopWaiting();
             problem = null;
             routedAt = SystemClock.elapsedRealtime();
@@ -405,6 +573,9 @@ public final class RoutingService extends Service {
         audio.registerAudioDeviceCallback(deviceListener, timerHandler);
         audio.addOnCommunicationDeviceChangedListener(getMainExecutor(), routeListener);
         audio.addOnModeChangedListener(getMainExecutor(), modeListener);
+        audio.registerAudioPlaybackCallback(ringListener, timerHandler);
+        readRinging(audio.getActivePlaybackConfigurations());
+        registerReceiver(linkListener, new IntentFilter(AudioManager.ACTION_SCO_AUDIO_STATE_UPDATED));
         monitoring = true;
     }
 
@@ -413,6 +584,7 @@ public final class RoutingService extends Service {
         if (!prepareForeground()) return;
         clearAutomatic();
         paused = false;
+        suspended = false;
         problem = null;
         waiting = true;
         waitingFor = name;
@@ -432,7 +604,7 @@ public final class RoutingService extends Service {
         if (device == null) return;
         stopWaiting();
         if (new RoutingSettings(this).smart()) armAutomatic();
-        else route(device.getId(), false);
+        else start(device.getId());
     }
 
     private void stopWaiting() {
@@ -448,7 +620,7 @@ public final class RoutingService extends Service {
     }
 
     private void recoverRoute() {
-        if (!hasRequest() || routeMatches() || audio.getMode() != AudioManager.MODE_NORMAL) return;
+        if (!hasRequest() || routeMatches() || inCall()) return;
         if (SystemClock.elapsedRealtime() - routedAt > WAIT_MS) recoveries = 0;
         if (recoveries++ < MAX_RECOVERIES) route(requestedId, automaticSession);
     }
@@ -489,6 +661,8 @@ public final class RoutingService extends Service {
                     && source != MediaRecorder.AudioSource.VOICE_DOWNLINK) recording = true;
         }
         automaticPolicy.update(recording);
+        // A call also records. Leave that recording alone, even if it outlives the call by a moment.
+        if (inCall()) automaticPolicy.suppressUntilIdle();
         timerHandler.removeCallbacks(idleCallback);
         if (!recording) {
             // Allow brief recording restarts and route reconfigurations without flapping the headset.
@@ -552,6 +726,7 @@ public final class RoutingService extends Service {
         clearAutomatic();
         stopWaiting();
         paused = false;
+        suspended = false;
         finishSession(message, false);
     }
 
@@ -560,6 +735,7 @@ public final class RoutingService extends Service {
         if (!enabled()) return;
         clearAutomatic();
         stopWaiting();
+        suspended = false;
         paused = true;
         finishSession(null, false);
     }
@@ -577,12 +753,12 @@ public final class RoutingService extends Service {
         timerHandler.removeCallbacks(idleCallback);
         releaseRoute();
         problem = message;
-        if (foreground && !automaticArmed && !waiting && !paused) {
+        if (foreground && !enabled() && !paused) {
             stopForeground(STOP_FOREGROUND_REMOVE);
             foreground = false;
         }
         publish();
-        if (!automaticArmed && !waiting && !paused) {
+        if (!enabled() && !paused) {
             // Android may freeze the app right after its service ends, so stay until the music is back.
             timerHandler.removeCallbacks(stopWhenIdle);
             timerHandler.postDelayed(stopWhenIdle, MusicPause.RETURN_MS + 100);
@@ -596,12 +772,19 @@ public final class RoutingService extends Service {
     private void releaseRoute() {
         timerHandler.removeCallbacks(recover);
         timerHandler.removeCallbacks(settleCallback);
+        linkedAt = 0;
+        droppedAt = 0;
         MusicPause.release();
         stopKeepalive();
-        if (monitoring && !automaticArmed && !waiting) {
+        if (monitoring && !automaticArmed && !waiting && !suspended) {
             audio.unregisterAudioDeviceCallback(deviceListener);
             audio.removeOnCommunicationDeviceChangedListener(routeListener);
             audio.removeOnModeChangedListener(modeListener);
+            audio.unregisterAudioPlaybackCallback(ringListener);
+            unregisterReceiver(linkListener);
+            timerHandler.removeCallbacks(afterCall);
+            ringing = false;
+            called = false;
             monitoring = false;
         }
         if (ownsRoute) {
@@ -675,7 +858,7 @@ public final class RoutingService extends Service {
             if (state.phase == RoutePhase.LOST) builder.addAction(action(R.drawable.ic_refresh, R.string.reapply, 2, REAPPLY));
             else builder.addAction(action(R.drawable.ic_pause, R.string.pause, 5, PAUSE));
         } else if (paused) builder.addAction(action(R.drawable.ic_play, R.string.resume, 6, START));
-        else if (!waiting) builder.addAction(action(R.drawable.ic_mic, R.string.enable, 6, START));
+        else if (!waiting && !yielding()) builder.addAction(action(R.drawable.ic_mic, R.string.enable, 6, START));
         builder.addAction(action(R.drawable.ic_close, R.string.end, 1, STOP));
         return builder.build();
     }
@@ -693,7 +876,7 @@ public final class RoutingService extends Service {
         view.setContentDescription(R.id.notice_toggle, getString(label));
         view.setOnClickPendingIntent(R.id.notice_toggle, running ? command(5, PAUSE)
                 : lost ? command(2, REAPPLY) : command(6, START));
-        view.setViewVisibility(R.id.notice_toggle, waiting ? View.GONE : View.VISIBLE);
+        view.setViewVisibility(R.id.notice_toggle, waiting || yielding() ? View.GONE : View.VISIBLE);
         view.setOnClickPendingIntent(R.id.notice_end, command(1, STOP));
         // Theme attributes resolve to the light theme here, so name the light and dark colors explicitly.
         int ink = getColor(R.color.notice_day), paper = getColor(R.color.text);
@@ -727,8 +910,10 @@ public final class RoutingService extends Service {
         timerHandler.removeCallbacks(idleCallback);
         timerHandler.removeCallbacks(checkChip);
         stopWaiting();
+        suspended = false;
         timerHandler.removeCallbacks(stopWhenIdle);
         releaseRoute();
+        returnMode();
         MusicPause.releaseNow();
         if (foreground) stopForeground(STOP_FOREGROUND_REMOVE);
         RoutingTileService.refreshTile(this);

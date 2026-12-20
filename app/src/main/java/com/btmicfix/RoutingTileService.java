@@ -83,7 +83,8 @@ public final class RoutingTileService extends TileService {
             return;
         }
         RouteState state = new RouteState(this, service);
-        if (state.phase.routing() || state.phase == RoutePhase.STANDBY) {
+        if (state.phase.routing() || state.phase == RoutePhase.STANDBY
+                || state.phase == RoutePhase.CALL) {
             service.stopRouting();
         } else if (state.phase == RoutePhase.PERMISSION || state.headsets.size() > 1 && state.name.isEmpty()) {
             openApp();
@@ -120,6 +121,7 @@ public final class RoutingTileService extends TileService {
         String subtitle = service == null ? getString(R.string.off)
                 : service.paused() ? getString(R.string.paused)
                 : !enabled ? getString(R.string.off)
+                : service.yielding() ? getString(R.string.badge_call)
                 : !service.hasRequest() ? getString(R.string.tile_standby)
                 : service.routeMatches() || service.settling() ? getString(R.string.in_use)
                 : getString(R.string.tile_lost);

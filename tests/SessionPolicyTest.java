@@ -8,7 +8,7 @@ public final class SessionPolicyTest {
 
     private static RoutePhase phase(boolean permission, boolean bluetooth, boolean headset, boolean requested,
             boolean matches, boolean paused, boolean armed) {
-        return RoutePhase.of(permission, bluetooth, headset, false, requested, matches, false, paused, armed, false);
+        return RoutePhase.of(permission, bluetooth, headset, false, requested, matches, false, paused, armed, false, false);
     }
 
     public static void main(String[] args) {
@@ -39,8 +39,11 @@ public final class SessionPolicyTest {
         check(phase(true, true, false, false, false, true, false) == RoutePhase.NO_HEADSET,
                 "Paused without a headset must ask for the headset");
         check(!RoutePhase.BLUETOOTH_OFF.canStart() && RoutePhase.PAUSED.canStart(), "Only ready states can start");
-        check(RoutePhase.of(true, false, false, false, false, false, false, false, false, true) == RoutePhase.WAITING,
+        check(RoutePhase.of(true, false, false, false, false, false, false, false, false, true, false) == RoutePhase.WAITING,
                 "Waiting for the headset is visible, even before Bluetooth is on");
+        check(RoutePhase.of(true, true, true, false, false, false, false, false, true, false, true) == RoutePhase.CALL,
+                "During a call the headset belongs to the call");
+        check(!RoutePhase.CALL.canStart() && !RoutePhase.CALL.routing(), "A tap must not take a call over");
         check(!RoutePhase.WAITING.canStart() && !RoutePhase.WAITING.routing(), "Waiting is not in use");
         String hash = "0123456789abcdef".repeat(4);
         check(UpdatePolicy.newer(9, 8) && !UpdatePolicy.newer(8, 8) && !UpdatePolicy.newer(7, 8),

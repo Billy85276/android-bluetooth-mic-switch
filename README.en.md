@@ -52,6 +52,10 @@ You need Android 12 or later and a Bluetooth headset that supports calls.
 
 **While listening to music**: tap the 「耳機麥克風」 (headset microphone) icon, speak, and the music returns about 4 seconds after you finish. If you say nothing, it returns after 20 seconds.
 
+**Headset button**: play/pause keeps working. While the headset microphone is on, one press ends it and pauses any music still playing.
+
+**Calls**: when a phone or internet call rings or starts, the app lets go of the headset. Choose headset, phone or speaker on the call screen. Afterwards the app returns to its previous state.
+
 ![Three ways to enable, notification controls and dictation page](docs/images/btmic/v2/quick.jpg)
 
 > Screenshots come from an emulator with a virtual headset.
@@ -60,7 +64,7 @@ You need Android 12 or later and a Bluetooth headset that supports calls.
 
 Most switching tools put the phone into call mode. When Typeless sees call mode as it starts recording, it refuses with error -30002.
 
-This app selects the headset with `setCommunicationDevice()` and keeps a silent voice stream playing, but **never enters call mode**. See the [technical write-up](docs/技術方案.md) (Chinese).
+This app selects the headset with `setCommunicationDevice()` and keeps a silent voice stream playing, but **never enters call mode for dictation**. See the [technical write-up](docs/技術方案.md) (Chinese).
 
 ## Privacy
 
@@ -74,7 +78,7 @@ This app selects the headset with `setCommunicationDevice()` and keeps a silent 
 - If you start speaking without tapping the icon first, the first second may be missed.
 - The blue microphone in the status bar needs Android 16, or One UI 8.5 on Samsung, and is not yet confirmed on a real phone.
 - You still tap the Typeless bubble yourself.
-- An earlier version worked on a Samsung Galaxy S24+ with a helmet headset and Typeless. Version 1.4.0 has only been tested on an emulator. Other phones and headsets are untested.
+- An earlier version worked on a Samsung Galaxy S24+ with a helmet headset and Typeless. The button and call handling in 1.5.0 has only been tested on emulators with simulated calls, not with a real internet call app. Other phones and headsets are untested.
 
 ## Build and contribute
 

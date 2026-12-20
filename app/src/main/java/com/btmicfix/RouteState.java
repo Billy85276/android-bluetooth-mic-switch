@@ -35,7 +35,7 @@ final class RouteState {
         }
         phase = RoutePhase.of(permission, bluetoothOn, !headsets.isEmpty(), mediaOnly,
                 service.hasRequest(), service.routeMatches(), service.settling(),
-                service.paused(), service.automatic(), service.waiting());
+                service.paused(), service.automatic(), service.waiting(), service.yielding());
         String selected = service.headsetName();
         if (selected == null) {
             AudioDeviceInfo picked = new RoutingSettings(context).pick(headsets);
@@ -59,6 +59,7 @@ final class RouteState {
             case ACTIVE: return context.getString(R.string.title_active);
             case LOST: return context.getString(R.string.title_lost);
             case PAUSED: return context.getString(R.string.title_paused);
+            case CALL: return context.getString(R.string.title_call);
             default: return context.getString(R.string.title_ready);
         }
     }
@@ -76,6 +77,7 @@ final class RouteState {
             case ACTIVE: return R.string.in_use;
             case LOST: return R.string.badge_lost;
             case PAUSED: return R.string.paused;
+            case CALL: return R.string.badge_call;
             default: return R.string.badge_ready;
         }
     }
@@ -94,6 +96,7 @@ final class RouteState {
                     : device(context) + "\n" + context.getString(R.string.detail_returns);
             case LOST: return context.getString(R.string.detail_lost);
             case PAUSED: return context.getString(R.string.detail_paused);
+            case CALL: return context.getString(R.string.detail_call);
             default: return context.getString(R.string.detail_ready);
         }
     }
@@ -106,7 +109,7 @@ final class RouteState {
     int color() {
         switch (phase) {
             case ACTIVE: return R.color.state_active;
-            case STANDBY: case CONNECTING: case WAITING: return R.color.state_standby;
+            case STANDBY: case CONNECTING: case WAITING: case CALL: return R.color.state_standby;
             case READY: case NO_HEADSET: return R.color.state_idle;
             default: return R.color.state_warn;
         }
@@ -119,6 +122,7 @@ final class RouteState {
             case NO_HEADSET: case NO_CALL_MIC: case WAITING: return R.drawable.ic_headset;
             case LOST: return R.drawable.ic_alert;
             case PAUSED: return R.drawable.ic_play;
+            case CALL: return R.drawable.ic_headset;
             default: return R.drawable.ic_mic;
         }
     }
@@ -132,6 +136,7 @@ final class RouteState {
             case ACTIVE: case CONNECTING: return R.string.pause;
             case LOST: return R.string.reapply;
             case PAUSED: return R.string.resume;
+            case CALL: return R.string.title_call;
             default: return R.string.enable;
         }
     }
