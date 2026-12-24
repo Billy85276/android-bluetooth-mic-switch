@@ -14,8 +14,8 @@ android {
         minSdk = 31
         targetSdk = 35
         // The override builds an "older" copy for update tests; never publish such a build.
-        versionCode = providers.gradleProperty("testVersionCode").getOrElse("11").toInt()
-        versionName = "1.5.0"
+        versionCode = providers.gradleProperty("testVersionCode").getOrElse("12").toInt()
+        versionName = "1.5.1"
         resValue("string", "package_name", applicationId!!)
         buildConfigField("String", "SITE_URL", "\"$siteUrl\"")
         manifestPlaceholders["cleartext"] = siteUrl.startsWith("http://").toString()

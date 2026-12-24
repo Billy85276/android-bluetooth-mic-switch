@@ -49,9 +49,15 @@
             android:layout_height="wrap_content" android:layout_marginTop="24dp" android:gravity="center"
             android:lineSpacingExtra="4dp" android:minLines="2" android:textColor="@color/text"
             android:textSize="17sp" />
-        <Button android:id="@+id/end" style="@style/Action" android:layout_width="wrap_content"
-            android:layout_height="wrap_content" android:layout_marginTop="20dp"
-            android:drawableStart="@drawable/ic_close" android:text="@string/end" />
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="20dp" android:orientation="horizontal">
+            <Button android:id="@+id/pause" style="@style/Action" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginEnd="12dp"
+                android:drawableStart="@drawable/ic_pause" android:text="@string/pause" />
+            <Button android:id="@+id/end" style="@style/Action" android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:drawableStart="@drawable/ic_close" android:text="@string/end" />
+        </LinearLayout>
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="32dp" android:layout_marginBottom="8dp"
             android:baselineAligned="false" android:gravity="center_vertical">

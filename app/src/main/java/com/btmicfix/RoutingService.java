@@ -50,6 +50,8 @@ public final class RoutingService extends Service {
     /** From the headset-connected receiver or an automation app: may wait briefly for the headset. */
     static final String START_WHEN_READY = "com.btmicfix.local.START_WHEN_READY";
     static final String PAUSE = "com.btmicfix.local.PAUSE";
+    /** Ends a pause: smart mode goes back to standby without taking the headset or stopping the music. */
+    static final String RESUME = "com.btmicfix.local.RESUME";
     static final String REFRESH = "com.btmicfix.local.REFRESH";
     static final String DEVICE_ID = "device_id";
     static final String DEVICE_NAME = "device_name";
@@ -418,6 +420,11 @@ public final class RoutingService extends Service {
                 stopRouting(getString(R.string.detail_permission));
             } else {
                 String name = intent.getStringExtra(DEVICE_NAME);
+                if (paused && name != null) {
+                    // The user paused on purpose. A headset that merely reconnects must not undo that.
+                    prepareForeground();
+                    return START_NOT_STICKY;
+                }
                 // A tap on an icon names no headset: if one is connected, be ready to speak right now.
                 AudioDeviceInfo connected = name != null ? null
                         : new RoutingSettings(this).pick(audio.getAvailableCommunicationDevices());
@@ -429,7 +436,8 @@ public final class RoutingService extends Service {
             return START_NOT_STICKY;
         }
         boolean reapply = REAPPLY.equals(intent.getAction());
-        if (!START.equals(intent.getAction()) && !reapply) {
+        boolean resume = RESUME.equals(intent.getAction());
+        if (!START.equals(intent.getAction()) && !reapply && !resume) {
             if (!enabled() && !paused) stopSelf();
             return START_NOT_STICKY;
         }
@@ -446,6 +454,11 @@ public final class RoutingService extends Service {
 
         if (!prepareForeground()) return START_NOT_STICKY;
         RoutingSettings settings = new RoutingSettings(this);
+        if (resume && settings.smart()) {
+            // Standby needs no headset yet; it switches over once one is connected and something records.
+            if (armAutomatic() && inCall()) callChanged();
+            return START_NOT_STICKY;
+        }
         int id;
         if (reapply) id = requestedId;
         else if (intent.hasExtra(DEVICE_ID)) id = intent.getIntExtra(DEVICE_ID, -1);
@@ -857,8 +870,11 @@ public final class RoutingService extends Service {
         if (hasRequest()) {
             if (state.phase == RoutePhase.LOST) builder.addAction(action(R.drawable.ic_refresh, R.string.reapply, 2, REAPPLY));
             else builder.addAction(action(R.drawable.ic_pause, R.string.pause, 5, PAUSE));
-        } else if (paused) builder.addAction(action(R.drawable.ic_play, R.string.resume, 6, START));
-        else if (!waiting && !yielding()) builder.addAction(action(R.drawable.ic_mic, R.string.enable, 6, START));
+        } else if (paused) builder.addAction(action(R.drawable.ic_play, R.string.resume, 7, RESUME));
+        else if (automaticArmed && !yielding()) {
+            builder.addAction(action(R.drawable.ic_pause, R.string.pause, 5, PAUSE));
+            builder.addAction(action(R.drawable.ic_mic, R.string.prepare, 6, START));
+        } else if (!waiting && !yielding()) builder.addAction(action(R.drawable.ic_mic, R.string.enable, 6, START));
         builder.addAction(action(R.drawable.ic_close, R.string.end, 1, STOP));
         return builder.build();
     }
@@ -869,13 +885,14 @@ public final class RoutingService extends Service {
         view.setTextViewText(R.id.notice_title, state.title(this));
         view.setTextViewText(R.id.notice_device, state.device(this));
         boolean lost = state.phase == RoutePhase.LOST;
-        boolean running = hasRequest() && !lost;
+        // Standby is switched on too: it takes over every recording, so its button must be able to pause that.
+        boolean running = (hasRequest() || automaticArmed) && !lost;
         int label = running ? R.string.pause : lost ? R.string.reapply : paused ? R.string.resume : R.string.enable;
         view.setImageViewResource(R.id.notice_toggle, running ? R.drawable.ic_pause
                 : lost ? R.drawable.ic_refresh : R.drawable.ic_play);
         view.setContentDescription(R.id.notice_toggle, getString(label));
         view.setOnClickPendingIntent(R.id.notice_toggle, running ? command(5, PAUSE)
-                : lost ? command(2, REAPPLY) : command(6, START));
+                : lost ? command(2, REAPPLY) : paused ? command(7, RESUME) : command(6, START));
         view.setViewVisibility(R.id.notice_toggle, waiting || yielding() ? View.GONE : View.VISIBLE);
         view.setOnClickPendingIntent(R.id.notice_end, command(1, STOP));
         // Theme attributes resolve to the light theme here, so name the light and dark colors explicitly.

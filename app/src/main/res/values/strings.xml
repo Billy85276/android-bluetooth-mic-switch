@@ -22,11 +22,12 @@
     <string name="title_call">通話中，耳機交給通話使用</string>
     <string name="detail_call">要用耳機或手機講，在通話畫面選就好\n通話結束後自動恢復</string>
     <string name="badge_call">通話中</string>
-    <string name="title_paused">已暫停</string>
-    <string name="detail_paused">現在用手機內建麥克風，點一下繼續</string>
+    <string name="title_paused">已暫停，不會自動切換</string>
+    <string name="detail_paused">錄音會用手機內建麥克風，藍牙不會斷線\n點一下繼續</string>
 
     <string name="enable">啟用</string>
     <string name="pause">暫停</string>
+    <string name="prepare">先準備好</string>
     <string name="resume">繼續</string>
     <string name="end">結束</string>
     <string name="close">關閉</string>

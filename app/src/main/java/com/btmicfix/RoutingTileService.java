@@ -92,7 +92,8 @@ public final class RoutingTileService extends TileService {
             Toast.makeText(this, state.title(this) + "\n" + state.detail(this), Toast.LENGTH_LONG).show();
         } else {
             try {
-                startForegroundService(new Intent(this, RoutingService.class).setAction(RoutingService.START));
+                startForegroundService(new Intent(this, RoutingService.class)
+                        .setAction(service.paused() ? RoutingService.RESUME : RoutingService.START));
             } catch (RuntimeException error) {
                 Toast.makeText(this, R.string.problem_start, Toast.LENGTH_LONG).show();
             }

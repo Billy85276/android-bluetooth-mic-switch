@@ -37,6 +37,7 @@ public final class MainActivity extends RouteActivity {
         applyInsets(findViewById(R.id.root));
         findViewById(R.id.hero).setOnClickListener(view -> { if (state != null) act(state); });
         findViewById(R.id.end).setOnClickListener(view -> { if (service != null) service.stopRouting(); });
+        findViewById(R.id.pause).setOnClickListener(view -> { if (service != null) service.pause(); });
         findViewById(R.id.dictate).setOnClickListener(view ->
                 startActivity(new Intent(this, DictationActivity.class)));
         findViewById(R.id.settings).setOnClickListener(view ->
@@ -103,6 +104,8 @@ public final class MainActivity extends RouteActivity {
         setText(badge, getString(current.badge()));
         badge.setBackgroundTintList(tint(current.color()));
         setText(findViewById(R.id.hero_detail), current.detail(this));
+        // While in use the big button pauses; in standby it gets the microphone ready, so pausing needs its own.
+        findViewById(R.id.pause).setVisibility(current.phase == RoutePhase.STANDBY ? View.VISIBLE : View.GONE);
         findViewById(R.id.end).setVisibility(service.enabled() || service.paused() ? View.VISIBLE : View.INVISIBLE);
 
         ImageButton bluetooth = findViewById(R.id.bluetooth);

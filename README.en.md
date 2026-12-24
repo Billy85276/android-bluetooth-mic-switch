@@ -56,6 +56,8 @@ You need Android 12 or later and a Bluetooth headset that supports calls.
 
 **Calls**: when a phone or internet call rings or starts, the app lets go of the headset. Choose headset, phone or speaker on the call screen. Afterwards the app returns to its previous state.
 
+**Pause**: in standby, tap Pause in the notification to stop automatic switching without disconnecting Bluetooth. A reconnecting headset does not undo it; tap Continue to return to standby.
+
 ![Three ways to enable, notification controls and dictation page](docs/images/btmic/v2/quick.jpg)
 
 > Screenshots come from an emulator with a virtual headset.
